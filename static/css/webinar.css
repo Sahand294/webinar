@@ -282,6 +282,45 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   padding-top: 4px;
 }
 
+/* ---- participants (host only) ---- */
+.wd-participants {
+  margin-top: 28px;
+}
+.wd-participants-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+}
+.wd-participants-title {
+  font-family: var(--font-display); font-weight: 400;
+  font-size: clamp(22px, 2.6vw, 28px); margin: 0;
+}
+.wd-participants-count {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: .18em;
+  text-transform: uppercase; color: var(--muted-fg);
+}
+.wd-participants-list {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; gap: 2px;
+  border-top: 1px solid var(--border);
+}
+.wd-participant-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 4px;
+  border-bottom: 1px solid color-mix(in oklab, var(--border) 60%, transparent);
+}
+.wd-participant-row:last-child { border-bottom: 0; }
+.wd-participant-avatar {
+  width: 32px; height: 32px; border-radius: 999px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-size: 13px; font-weight: 500;
+  background: color-mix(in oklab, var(--primary) 18%, transparent);
+  color: var(--primary);
+  border: 1px solid color-mix(in oklab, var(--primary) 28%, transparent);
+}
+.wd-participant-name {
+  font-size: 14px; color: var(--foreground);
+}
+
 /* ---- mobile ---- */
 @media (max-width: 559px) {
   .wd-card { padding: 24px; }

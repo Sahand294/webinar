@@ -55,10 +55,17 @@ def webinar_detail(request, id):
     host_name = f"{host.first_name[0].upper()}{host.first_name[1:]} {host.last_name[0].upper()}{host.last_name[1:]}"
     role = Webinar_User.objects.filter(webinar_id=id,user_id=request.user.id).first()
     print(category)
+    p = []
+    for i in Webinar_User.objects.filter(webinar_id=webinar.id):
+        if i.role == "PARTICIPANT":
+            print(i.user_id_id)
+            u = User.objects.get(id=i.user_id_id)
+            p.append(f"{u.first_name[0].upper()}{u.first_name[1:]} {u.last_name[0].upper()}{u.last_name[1:]}")
+
     if role:
         return render(request, 'webinar.html',
                   {'w': webinar, "user": request.user, "categories":list(Category.objects.all()),
-                                                "selected_category":category, "host": host_name,"role":role.role})
+                                                "selected_category":category, "host": host_name,"role":role.role,"participants":p})
     else:
     # if request.method == 'POST':
     #     host_edit_webinar(request, id)

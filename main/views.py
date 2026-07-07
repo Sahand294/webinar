@@ -60,6 +60,8 @@ def get_webinar_by_js(request):
 
     webinars = Webinar.objects.prefetch_related("category").order_by("name")
     webinars = webinars.filter(type="public")
+    # for i in webinars:
+    #     i.delete()
     if name_get_webinar:
         webinars = webinars.filter(name__startswith=name_get_webinar)
 

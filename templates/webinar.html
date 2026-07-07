@@ -191,6 +191,29 @@
                     </div>
                 </article>
             </div>
+
+            {% if role == "HOST" %}
+                {# ---------- PARTICIPANTS (host only) ---------- #}
+                <section class="wd-card wd-participants">
+                    <div class="wd-participants-head">
+                        <h2 class="wd-participants-title">Participants</h2>
+                        <span class="wd-participants-count">{{ participants|length }} signed up</span>
+                    </div>
+
+                    {% if participants %}
+                        <ul class="wd-participants-list">
+                            {% for p in participants %}
+                                <li class="wd-participant-row">
+<!--                                    <span class="wd-participant-avatar">{{ p }}</span>-->
+                                    <span class="wd-participant-name">{{ p }}</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="muted">No one has reserved a seat yet.</p>
+                    {% endif %}
+                </section>
+            {% endif %}
         {% endif %}
 
     </main>
