@@ -1,0 +1,259 @@
+/* ---- two-column shell ---- */
+.co-shell {
+  padding-top: 8px;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-areas: "main" "side";
+  gap: 24px;
+  align-items: start;
+}
+@media (min-width: 860px) {
+  .co-shell {
+    grid-template-columns: 1fr 360px;
+    grid-template-areas: "main side";
+    gap: 32px;
+  }
+}
+
+.co-main { grid-area: main; }
+.co-side  {
+  grid-area: side;
+  display: flex; flex-direction: column; gap: 14px;
+  position: sticky; top: 24px;
+}
+
+/* ---- main form card ---- */
+.co-card {
+  display: flex; flex-direction: column; gap: 0;
+  border: 1px solid var(--border); border-radius: 24px;
+  background: color-mix(in oklab, var(--card) 60%, transparent);
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+}
+
+/* ---- sections inside card ---- */
+.co-section {
+  display: flex; flex-direction: column; gap: 14px;
+  padding: 24px 28px;
+  border-bottom: 1px solid var(--border);
+}
+.co-section:last-of-type { border-bottom: 0; }
+.co-section-label {
+  font-family: var(--font-mono); font-size: 10px;
+  letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--muted-fg);
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in oklab, var(--border) 60%, transparent);
+}
+
+/* ---- fields ---- */
+.field { display: flex; flex-direction: column; gap: 8px; }
+.field label {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--muted-fg);
+}
+.field input, .field select {
+  font-family: inherit; font-size: 15px; color: var(--foreground);
+  padding: 13px 16px; border-radius: 14px;
+  background: var(--background); border: 1px solid var(--border);
+  outline: none; transition: border-color .15s, box-shadow .15s;
+}
+.field input:focus, .field select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 25%, transparent);
+}
+.field-row { display: grid; gap: 14px; grid-template-columns: 1fr; }
+@media (min-width: 560px) { .field-row { grid-template-columns: 1fr 1fr; } }
+
+/* ---- card number input with brand icon ---- */
+.co-card-input {
+  display: flex; align-items: center;
+  border: 1px solid var(--border); border-radius: 14px;
+  background: var(--background);
+  overflow: hidden;
+  transition: border-color .15s, box-shadow .15s;
+}
+.co-card-input:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 25%, transparent);
+}
+.co-card-input input {
+  flex: 1; border: 0; border-radius: 0; background: transparent;
+  padding: 13px 16px; outline: none; font-size: 15px;
+  color: var(--foreground); font-family: var(--font-mono);
+  letter-spacing: 0.1em; box-shadow: none !important;
+}
+.co-card-brand {
+  padding: 0 14px; font-size: 20px; flex-shrink: 0;
+  border-left: 1px solid var(--border);
+  background: color-mix(in oklab, var(--foreground) 3%, transparent);
+  height: 100%; display: flex; align-items: center;
+}
+
+/* ---- error / success banners ---- */
+.co-error-banner, .co-success-banner {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 16px; margin: 24px 28px 0;
+  border-radius: 12px; font-size: 14px; color: var(--foreground);
+}
+.co-error-banner {
+  background: color-mix(in oklab, #ff8a7a 14%, transparent);
+  border: 1px solid color-mix(in oklab, #ff8a7a 35%, transparent);
+}
+.co-error-banner i {
+  width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0;
+  background: #ff8a7a; box-shadow: 0 0 10px #ff8a7a;
+}
+.co-success-banner {
+  display: none;
+  background: color-mix(in oklab, var(--signal) 18%, transparent);
+  border: 1px solid color-mix(in oklab, var(--signal) 40%, transparent);
+}
+.co-success-banner.show { display: flex; }
+.co-success-banner i {
+  width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0;
+  background: var(--signal); box-shadow: 0 0 12px var(--signal);
+}
+
+.error-text { min-height: 18px; font-size: 13px; color: #ff8a7a; padding: 0 28px; }
+
+/* ---- submit row ---- */
+.co-submit-row {
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 24px 28px;
+}
+
+/* ---- pay button ---- */
+.btn.co-btn-pay {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; padding: 16px 28px;
+  font-family: var(--font-mono); font-size: 13px;
+  letter-spacing: 0.18em; text-transform: uppercase; font-weight: 600;
+  border-radius: 14px; border: none; cursor: pointer;
+  isolation: isolate; overflow: hidden;
+  background: linear-gradient(135deg, var(--primary),
+    color-mix(in oklab, var(--primary) 75%, var(--signal)));
+  color: var(--primary-foreground);
+  box-shadow:
+    0 12px 32px -12px color-mix(in oklab, var(--primary) 72%, transparent),
+    inset 0 1px 0 color-mix(in oklab, #fff 28%, transparent);
+  transition: transform .18s ease, box-shadow .2s ease;
+}
+.btn.co-btn-pay::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(120deg,
+    transparent 30%,
+    color-mix(in oklab, #fff 20%, transparent) 50%,
+    transparent 70%);
+  transform: translateX(-120%);
+  transition: transform .6s ease;
+  pointer-events: none; z-index: 1;
+}
+.btn.co-btn-pay:hover::after { transform: translateX(120%); }
+.btn.co-btn-pay:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 18px 40px -14px color-mix(in oklab, var(--primary) 80%, transparent),
+    inset 0 1px 0 color-mix(in oklab, #fff 35%, transparent);
+}
+.btn.co-btn-pay:active { transform: scale(.99); }
+.btn.co-btn-pay:disabled {
+  opacity: .6; cursor: not-allowed; transform: none; box-shadow: none;
+}
+
+/* ---- secure note ---- */
+.co-secure-note {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em;
+  color: var(--muted-fg); margin: 0;
+}
+
+/* ---- summary card ---- */
+.co-summary-card {
+  display: flex; flex-direction: column; gap: 16px;
+  padding: 26px;
+  border: 1px solid var(--border); border-radius: 24px;
+  background: color-mix(in oklab, var(--card) 60%, transparent);
+  backdrop-filter: blur(10px);
+  position: relative; overflow: hidden;
+}
+.co-summary-card::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: radial-gradient(ellipse 60% 40% at 15% 0%,
+    color-mix(in oklab, var(--primary) 10%, transparent), transparent 70%);
+  pointer-events: none;
+}
+.co-summary-label {
+  font-family: var(--font-mono); font-size: 10px;
+  letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted-fg);
+}
+.co-plan-block { display: flex; flex-direction: column; gap: 6px; }
+.co-plan-name {
+  font-family: var(--font-display); font-weight: 400;
+  font-size: clamp(22px, 3vw, 30px); color: var(--foreground);
+}
+.co-plan-desc { font-size: 13px; color: var(--muted-fg); line-height: 1.5; }
+
+/* ---- features list ---- */
+.co-features {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.co-features li {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 14px; color: var(--foreground);
+}
+.co-check {
+  display: flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 999px; flex-shrink: 0;
+  background: color-mix(in oklab, var(--signal) 18%, transparent);
+  border: 1px solid color-mix(in oklab, var(--signal) 30%, transparent);
+  color: var(--signal); font-size: 11px; font-weight: 700;
+}
+
+/* ---- divider ---- */
+.co-divider {
+  height: 1px;
+  background: var(--border);
+}
+
+/* ---- price rows ---- */
+.co-price-row {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 14px; color: var(--foreground);
+}
+.co-price-row.co-muted { color: var(--muted-fg); font-size: 13px; }
+.co-price-row.co-total {
+  font-family: var(--font-display); font-size: 22px;
+  font-weight: 400;
+}
+
+/* ---- billing cycle ---- */
+.co-billing-cycle {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--font-mono); font-size: 11px;
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted-fg);
+}
+.co-cycle-dot {
+  width: 7px; height: 7px; border-radius: 999px;
+  background: var(--signal); box-shadow: 0 0 8px var(--signal);
+  flex-shrink: 0;
+}
+
+/* ---- back link ---- */
+.co-back {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--muted-fg);
+  text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+  transition: color .15s, transform .15s;
+  align-self: flex-start;
+}
+.co-back:hover { color: var(--primary); transform: translateX(-2px); }
+
+/* ---- mobile ---- */
+@media (max-width: 559px) {
+  .co-section { padding: 20px; }
+  .co-submit-row { padding: 20px; }
+  .co-summary-card { padding: 20px; }
+}

@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'main',
     'models',
+    "subscription",
     'user',
     "custom_admin",
 ]

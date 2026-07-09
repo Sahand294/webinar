@@ -11,6 +11,7 @@ router.register(r'profiles', ProfileViewSet)
 
 urlpatterns = [
     path("api/", include(router.urls)),
+    path("checkout/", include("subscription.urls")),
     path("admin/", include("custom_admin.urls")),
     path("accounts/", include("allauth.urls")),
     path("", include("main.urls")),
