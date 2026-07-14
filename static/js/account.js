@@ -8,11 +8,24 @@ document.querySelectorAll("a#delete").forEach((btn) => {
     }
   });
 });
+document.querySelectorAll("a#cancel-subscription").forEach((btn) => {
+  btn.addEventListener("click", function (e) {
+    e.preventDefault();
+    const confirmed = window.confirm(
+      "Stop your subscription? You'll lose the ability to host new webinars once it ends."
+    );
+    if (confirmed) {
+      window.location.href = this.href;
+    }
+  });
+});
 (function () {
   const tabs = document.querySelectorAll(".acc-tab");
   const panels = document.querySelectorAll(".acc-panel");
 
   function activate(name) {
+    const tabExists = Array.from(tabs).some((t) => t.dataset.tab === name);
+    if (!tabExists) name = "joined";
     tabs.forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
     panels.forEach((p) => p.classList.toggle("active", p.id === "tab-" + name));
     history.replaceState(null, "", "#" + name);
@@ -22,7 +35,7 @@ document.querySelectorAll("a#delete").forEach((btn) => {
 
   // Deep-link via hash
   const hash = (location.hash || "").replace("#", "");
-  if (["joined", "hosted", "profile"].includes(hash)) activate(hash);
+  if (["joined", "hosted", "payment", "profile"].includes(hash)) activate(hash);
 
   // Client-side password match check
   const form = document.getElementById("profileForm");

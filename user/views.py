@@ -99,7 +99,11 @@ def Account(request):
         else:
             others_webinars.append(i)
     print(others_webinars,your_webinars)
-    return render(request, 'account.html',{'user':user,'hosted':your_webinars,'joined':others_webinars})
+    sub = True
+    webinars_left = 10
+    return render(request, 'account.html',{'user':user,'hosted':your_webinars,
+                                           "webinars_left":webinars_left,
+                                           'joined':others_webinars,"has_active_subscription":sub})
 def delete_account(request):
     user = User.objects.get(id=request.user.id)
     logout(request)

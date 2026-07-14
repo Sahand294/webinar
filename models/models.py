@@ -168,6 +168,10 @@ class Plan(models.Model):
         return self.name
 
 
+    class Meta:
+        db_table = 'plan'
+        verbose_name = 'plan'
+        verbose_name_plural = 'plan'
 class Subscription(models.Model):
     STATUS_CHOICES = (
         ("active", "Active"),
@@ -232,7 +236,10 @@ class Subscription(models.Model):
     def __str__(self):
         return f"{self.user} - {self.plan}"
 
-
+    class Meta:
+        db_table = 'subscription'
+        verbose_name = 'subscription'
+        verbose_name_plural = 'subscription'
 
 class Category_Webinar(models.Model):
     category = models.ForeignKey(Type, on_delete=models.CASCADE)

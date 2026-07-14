@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Choose a plan</title>
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'css/pricing.css' %}" />
+</head>
+<body>
+
+  <div class="pg-bg">
+    <div class="pg-orb pg-orb-a"></div>
+    <div class="pg-orb pg-orb-b"></div>
+  </div>
+
+  <main class="pg-wrap">
+
+    <!-- header -->
+    <header class="pg-header">
+      <a class="pg-logo" href="/">Signal<em>.live</em></a>
+      <p class="pg-sub" id="pg-sub-text">Simple pricing. Cancel any time.</p>
+    </header>
+
+    <!-- ===================== STEP 1 — choose a plan ===================== -->
+    <section class="pg-step" id="pg-step-plan">
+
+      <div class="pg-cards">
+
+<!--      {# ======================================================-->
+<!--         PLANS — pass `plans` from your view as a list of Plan objects-->
+<!--         The JS reads data-* attributes to compute interval prices-->
+<!--         ====================================================== #}-->
+        {% for plan in plans %}
+        <div class="pg-card {% if plan.name|lower == 'pro' %}pg-card-featured{% endif %}"
+             data-plan-id="{{ plan.id }}"
+             data-plan-name="{{ plan.name }}"
+             data-base-price="{{ plan.price }}"
+             data-stripe-monthly="{{ plan.stripe_price_id }}"
+             data-currency="{{ plan.currency|upper }}">
+
+          {% if plan.name|lower == 'pro' %}
+            <div class="pg-popular-badge">Most popular</div>
+          {% endif %}
+
+          <div class="pg-card-top">
+            <div class="pg-plan-name">{{ plan.name }}</div>
+            <div class="pg-plan-desc">{{ plan.description }}</div>
+          </div>
+
+          <div class="pg-price-block">
+            <span class="pg-currency">{{ plan.currency|upper }}</span>
+            <span class="pg-amount">{{ plan.price }}</span>
+            <span class="pg-per">/ mo</span>
+          </div>
+          <div class="pg-billed-note">Starting price · billed monthly</div>
+
+          <ul class="pg-features">
+            {% for line in plan.benefit.splitlines %}
+              {% if line.strip %}
+                <li><span class="pg-feat-check">✓</span>{{ line.strip }}</li>
+              {% endif %}
+            {% endfor %}
+          </ul>
+
+          <button type="button"
+                  class="pg-cta pg-choose-btn"
+                  data-plan-id="{{ plan.id }}"
+                  data-plan-name="{{ plan.name }}">
+            Choose {{ plan.name }} →
+          </button>
+
+        </div>
+        {% endfor %}
+
+      </div>
+
+    </section>
+
+    <!-- ===================== STEP 2 — choose billing interval ===================== -->
+    <section class="pg-step pg-hidden" id="pg-step-interval">
+
+      <button type="button" class="pg-back-btn" id="pg-back-btn">← Change plan</button>
+
+      <div class="pg-interval-bar">
+        <button class="pg-int-btn active" data-interval="month">Monthly</button>
+        <button class="pg-int-btn" data-interval="3month">3 Months</button>
+        <button class="pg-int-btn" data-interval="6month">6 Months</button>
+        <button class="pg-int-btn" data-interval="year">Yearly</button>
+        <span class="pg-save-badge" id="save-badge">Save 20%</span>
+      </div>
+
+      <div class="pg-card pg-card-featured pg-summary-card">
+
+        <div class="pg-card-top">
+          <div class="pg-plan-name" id="pg-summary-name">Plan</div>
+          <div class="pg-plan-desc" id="pg-summary-desc">You're billed for this plan on the interval you pick below.</div>
+        </div>
+
+        <div class="pg-price-block">
+          <span class="pg-currency" id="pg-summary-currency">USD</span>
+          <span class="pg-amount" id="pg-summary-amount">0</span>
+          <span class="pg-per" id="pg-summary-per">/ mo</span>
+        </div>
+        <div class="pg-billed-note" id="pg-summary-billed">Billed monthly</div>
+
+        <a class="pg-cta" id="pg-checkout-cta" href="#">
+          Continue to checkout →
+        </a>
+
+      </div>
+
+    </section>
+
+    <!-- payment method note -->
+    <p class="pg-note">
+      All plans include a 7-day free trial. No charge until the trial ends.
+      Accepted: Visa, Mastercard, Amex, PayPal.
+    </p>
+
+  </main>
+
+  <script>
+    // interval multipliers & labels
+    const INTERVALS = {
+      month:    { multiplier: 1,    label: "monthly",         per: "/ mo", save: null  },
+      "3month": { multiplier: 2.85, label: "every 3 months",  per: "/ mo", save: "5%"  },
+      "6month": { multiplier: 5.4,  label: "every 6 months",  per: "/ mo", save: "10%" },
+      year:     { multiplier: 9.6,  label: "yearly",          per: "/ mo", save: "20%" },
+    };
+
+    function getMonths(iv) {
+      if (iv === "3month") return 3;
+      if (iv === "6month") return 6;
+      if (iv === "year")   return 12;
+      return 1;
+    }
+
+    let currentInterval = "month";
+    let selectedPlan = null; // populated from the chosen card's dataset
+
+    const stepPlan     = document.getElementById("pg-step-plan");
+    const stepInterval = document.getElementById("pg-step-interval");
+    const subText      = document.getElementById("pg-sub-text");
+    const intBtns      = document.querySelectorAll(".pg-int-btn");
+    const saveBadge    = document.getElementById("save-badge");
+    const backBtn      = document.getElementById("pg-back-btn");
+
+    function updateSummary() {
+      if (!selectedPlan) return;
+
+      const iv      = INTERVALS[currentInterval];
+      const base    = selectedPlan.basePrice;
+      const monthly = currentInterval === "month"
+        ? base
+        : (base * iv.multiplier / getMonths(currentInterval)).toFixed(2);
+
+      document.getElementById("pg-summary-name").textContent     = selectedPlan.name;
+      document.getElementById("pg-summary-currency").textContent = selectedPlan.currency;
+      document.getElementById("pg-summary-amount").textContent   = monthly;
+      document.getElementById("pg-summary-per").textContent      = iv.per;
+      document.getElementById("pg-summary-billed").textContent =
+        iv.multiplier === 1
+          ? "Billed monthly"
+          : `Billed ${iv.label} · ${(base * iv.multiplier).toFixed(2)} total`;
+
+      document.getElementById("pg-checkout-cta").href =
+        `/checkout/Subscription/${selectedPlan.id}?interval=${currentInterval}`;
+
+      if (iv.save) {
+        saveBadge.textContent = `Save ${iv.save}`;
+        saveBadge.style.opacity = "1";
+      } else {
+        saveBadge.style.opacity = "0";
+      }
+    }
+
+    function showIntervalStep(planEl) {
+      selectedPlan = {
+        id: planEl.dataset.planId,
+        name: planEl.dataset.planName,
+        basePrice: parseFloat(planEl.dataset.basePrice),
+        currency: planEl.dataset.currency,
+      };
+
+      // reset interval to monthly each time a new plan is chosen
+      currentInterval = "month";
+      intBtns.forEach(b => b.classList.remove("active"));
+      document.querySelector('.pg-int-btn[data-interval="month"]').classList.add("active");
+
+      stepPlan.classList.add("pg-hidden");
+      stepInterval.classList.remove("pg-hidden");
+      subText.textContent = `Choose how often you'd like to be billed for ${selectedPlan.name}.`;
+
+      updateSummary();
+      stepInterval.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function showPlanStep() {
+      stepInterval.classList.add("pg-hidden");
+      stepPlan.classList.remove("pg-hidden");
+      subText.textContent = "Simple pricing. Cancel any time.";
+      selectedPlan = null;
+    }
+
+    document.querySelectorAll(".pg-choose-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const card = btn.closest(".pg-card");
+        showIntervalStep(card);
+      });
+    });
+
+    backBtn.addEventListener("click", showPlanStep);
+
+    intBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        intBtns.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentInterval = btn.dataset.interval;
+        updateSummary();
+      });
+    });
+  </script>
+</body>
+</html>

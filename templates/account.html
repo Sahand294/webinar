@@ -23,7 +23,10 @@
     <!-- Tabs -->
     <div class="acc-tabs" role="tablist">
       <button class="acc-tab active" data-tab="joined" role="tab">Joined</button>
-      <button class="acc-tab" data-tab="hosted" role="tab">Hosted</button>
+      {% if has_active_subscription %}
+        <button class="acc-tab" data-tab="hosted" role="tab">Hosted</button>
+      {% endif %}
+      <button class="acc-tab" data-tab="payment" role="tab">Payment</button>
       <button class="acc-tab" data-tab="profile" role="tab">Profile</button>
     </div>
 
@@ -77,11 +80,15 @@
       {% endif %}
     </section>
 
-    <!-- HOSTED -->
+    <!-- HOSTED (only for members with an active subscription) -->
+    {% if has_active_subscription %}
     <section class="acc-panel" id="tab-hosted">
       <div class="acc-panel-head">
         <h2>Webinars you're <em>hosting</em></h2>
-        <span class="mono small muted">{{ hosted|length }} ROOMS</span>
+        <div class="acc-panel-head-right">
+          <span class="mono small muted">{{ hosted|length }} ROOMS</span>
+          <span class="webinars-left-badge">{{ webinars_left }} webinar{{ webinars_remaining|pluralize }} left</span>
+        </div>
       </div>
 
       {% if hosted %}
@@ -129,6 +136,86 @@
           <p style="margin-top:18px">
             <a class="btn btn-primary" href="{% url "create_webinar" %}">Create a webinar →</a>
           </p>
+        </div>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <!-- PAYMENT -->
+    <section class="acc-panel" id="tab-payment">
+      <div class="acc-panel-head">
+        <h2>Your <em>payments</em></h2>
+        <span class="mono small muted">{{ payment_history|length }} TRANSACTIONS</span>
+      </div>
+
+      <div class="pay-summary">
+        <div class="pay-stat">
+          <span class="mono small muted">TOTAL SPENT</span>
+          <b>${{ total_spend }}</b>
+        </div>
+        <div class="pay-stat">
+          <span class="mono small muted">ON TICKETS</span>
+          <b>${{ total_ticket_spend }}</b>
+        </div>
+        <div class="pay-stat">
+          <span class="mono small muted">ON SUBSCRIPTIONS</span>
+          <b>${{ total_subscription_spend }}</b>
+        </div>
+      </div>
+
+      {% if has_active_subscription %}
+        <div class="acc-card pay-active-sub">
+          <div class="pay-active-sub-head">
+            <span class="tag host-tag">● ACTIVE</span>
+            <h3>{{ active_subscription.plan_name }}</h3>
+          </div>
+          <div class="host-stats">
+            <div>
+              <span class="mono small muted">PRICE</span>
+              <b>${{ active_subscription.price }} / {{ active_subscription.interval }}</b>
+            </div>
+            <div>
+              <span class="mono small muted">RENEWS</span>
+              <b>{{ active_subscription.renews_at|date:'M d, Y' }}</b>
+            </div>
+          </div>
+          <div class="sub-actions">
+<!--            bunch of needed to be replaced urls-->
+            <a class="btn btn-ghost btn-sm" href="#">Downgrade</a>
+            <a class="btn btn-ghost btn-sm" href="#">Upgrade</a>
+            <a class="btn btn-ghost btn-sm" href="{% url 'price' %}">Choose different plan</a>
+            <a class="btn btn-ghost btn-sm btn-danger" id="cancel-subscription" href="#">Stop subscription</a>
+          </div>
+        </div>
+      {% else %}
+        <div class="empty">
+          <h3>No active subscription.</h3>
+          <p class="muted">Subscribe to a plan to start hosting webinars.</p>
+          <p style="margin-top:18px">
+            <a class="btn btn-primary" href="{% url 'price' %}">View plans →</a>
+          </p>
+        </div>
+      {% endif %}
+
+      {% if payment_history %}
+        <div class="pay-list">
+          {% for p in payment_history %}
+            <div class="pay-row">
+              <div class="pay-row-left">
+                <span class="tag {% if p.type == 'subscription' %}host-tag{% endif %}">{{ p.type|upper }}</span>
+                <div>
+                  <p class="pay-desc">{{ p.description }}</p>
+                  <p class="mono small muted">{{ p.date|date:'M d, Y' }}</p>
+                </div>
+              </div>
+              <b class="pay-amount">${{ p.amount }}</b>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty">
+          <h3>No payments yet.</h3>
+          <p class="muted">Your ticket and subscription purchases will show up here.</p>
         </div>
       {% endif %}
     </section>

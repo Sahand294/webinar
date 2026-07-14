@@ -46,6 +46,16 @@
 }
 .acc-panel-head em { font-style: italic; color: var(--primary); }
 
+.acc-panel-head-right { display: flex; align-items: center; gap: 10px; }
+.webinars-left-badge {
+  font-family: var(--font-mono); font-size: 10px;
+  letter-spacing: 0.12em; text-transform: uppercase; font-weight: 500;
+  padding: 4px 10px; border-radius: 999px;
+  background: color-mix(in oklab, var(--signal) 16%, transparent);
+  border: 1px solid color-mix(in oklab, var(--signal) 28%, transparent);
+  color: var(--signal);
+}
+
 /* ---- cards grid ---- */
 .cards {
   display: grid;
@@ -351,3 +361,63 @@ a.w-card:hover {
   opacity: .55; cursor: not-allowed; transform: none; box-shadow: none;
 }
 .acc-shell .btn[disabled]::after { display: none; }
+/* ---- payment tab ---- */
+.pay-summary {
+  display: grid; gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+.pay-stat {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 20px 22px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: color-mix(in oklab, var(--card) 60%, transparent);
+  backdrop-filter: blur(10px);
+}
+.pay-stat b {
+  font-family: var(--font-display); font-weight: 400; font-size: 28px;
+  color: var(--foreground);
+}
+
+.pay-active-sub-head {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 6px;
+}
+.pay-active-sub-head h3 {
+  font-family: var(--font-display); font-weight: 400;
+  font-size: 20px; color: var(--foreground); margin: 0;
+}
+
+.sub-actions {
+  display: flex; flex-wrap: wrap; gap: 10px;
+  padding-top: 4px;
+}
+.acc-shell .btn-danger {
+  color: #ff8a7a;
+  border-color: color-mix(in oklab, #ff8a7a 35%, var(--border));
+}
+.acc-shell .btn-danger:hover {
+  background: color-mix(in oklab, #ff8a7a 12%, transparent);
+  border-color: color-mix(in oklab, #ff8a7a 55%, var(--border));
+}
+
+.pay-list {
+  display: flex; flex-direction: column; gap: 2px;
+  border: 1px solid var(--border); border-radius: 20px;
+  overflow: hidden;
+}
+.pay-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; padding: 16px 20px;
+  background: color-mix(in oklab, var(--card) 40%, transparent);
+  border-bottom: 1px solid var(--border);
+}
+.pay-row:last-child { border-bottom: none; }
+.pay-row-left { display: flex; align-items: center; gap: 14px; }
+.pay-desc {
+  font-size: 14px; color: var(--foreground); margin: 0 0 2px;
+}
+.pay-amount {
+  font-family: var(--font-display); font-weight: 400; font-size: 18px;
+  color: var(--foreground); white-space: nowrap;
+}

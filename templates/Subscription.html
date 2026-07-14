@@ -1,205 +1,244 @@
-{% extends "index.html" %}
-{% load static %}
-{% block title %}Checkout — {{ plan.name }}{% endblock %}
-{% block css %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checkout — {{ plan.name }}</title>
+  {% load static %}
   <link rel="stylesheet" href="{% static 'css/checkout.css' %}" />
-{% endblock %}
-{% block content %}
+  <!-- Stripe.js -->
+  <script src="https://js.stripe.com/v3/" defer></script>
+</head>
+<body>
 
-  <section class="hero hero-compact">
-    <div class="orbit orbit-a"></div>
-    <div class="orbit orbit-b"></div>
-    <div class="wrap rise" style="padding:64px 24px 24px">
-      <div class="eyebrow"><span class="dot"></span>Almost there</div>
-      <h1 style="font-size:clamp(40px,6vw,84px);margin-top:16px;line-height:0.95">
-        Subscribe <em class="accent">now.</em>
-      </h1>
-      <p class="lead">Review your plan and complete payment below.</p>
-    </div>
-  </section>
+  <div class="co-bg">
+    <div class="co-orb co-orb-a"></div>
+    <div class="co-orb co-orb-b"></div>
+  </div>
 
-  <main class="wrap section co-shell">
+  <main class="co-wrap">
 
-    <div class="co-main">
+    <a class="co-back" href="{% url "price" %}">← Change plan</a>
 
-<!--      {# ======================================================-->
-<!--         CHECKOUT FORM-->
-<!--         Point action to your checkout/payment URL-->
-<!--         Method: POST-->
-<!--         ====================================================== #}-->
-      <form class="co-card" id="checkoutForm" method="post" action="">
-        {% csrf_token %}
-        <input type="hidden" name="plan_id" value="{{ plan.id }}" />
+    <div class="co-shell">
 
-        {% if error %}
-          <div class="co-error-banner"><i></i><span>{{ error }}</span></div>
-        {% endif %}
-
-        {% if success %}
-          <div class="co-success-banner show"><i></i><span>{{ success }}</span></div>
-        {% endif %}
-
-        <!-- SECTION: contact -->
-        <div class="co-section">
-          <div class="co-section-label">Contact</div>
-          <div class="field-row">
-            <div class="field">
-              <label for="co-email">Email</label>
-              <input id="co-email" name="email" type="email"
-                     value="{{ user.email }}" required
-                     placeholder="you@example.com" />
-            </div>
-            <div class="field">
-              <label for="co-name">Full name</label>
-              <input id="co-name" name="full_name" type="text"
-                     value="{{ user.first_name }} {{ user.last_name }}"
-                     required placeholder="Jane Doe" />
-            </div>
+      <!-- LEFT: form -->
+      <div class="co-main">
+        <h1>{{sub.name}}</h1>
+        <!-- payment method picker -->
+        <div class="co-card co-method-card">
+          <div class="co-section-label">Payment method</div>
+          <div class="co-method-pills">
+            <button class="co-method-pill active" data-method="card" type="button">
+              💳 Card
+            </button>
+            <button class="co-method-pill" data-method="paypal" type="button">
+              🅿 PayPal
+            </button>
           </div>
         </div>
 
-        <!-- SECTION: card details -->
-        <div class="co-section">
-          <div class="co-section-label">Card details</div>
+<!
+<!--           CHECKOUT FORM-->
+<!--           action → e.g.  url 'checkout_submit' -->
+<!--           This POSTs plan_id + interval + payment_method to Django,-->
+<!--           which creates a Stripe Checkout Session and redirects.-->
 
-          <div class="field">
-            <label for="co-card-number">Card number</label>
-            <div class="co-card-input" id="co-card-wrap">
-              <input id="co-card-number" name="card_number"
-                     type="text" inputmode="numeric"
-                     maxlength="19" placeholder="1234 5678 9012 3456"
-                     autocomplete="cc-number" required />
-              <span class="co-card-brand" id="co-card-brand">💳</span>
+        <form class="co-card co-form-card" id="checkoutForm"
+              method="post" action="">
+          {% csrf_token %}
+          <input type="hidden" name="plan_id"        value="{{ plan.id }}" />
+          <input type="hidden" name="interval"       value="{{ interval }}" id="hidden-interval" />
+          <input type="hidden" name="payment_method" value="card"          id="hidden-method" />
+
+          {% if error %}
+            <div class="co-banner co-banner-error"><i></i><span>{{ error }}</span></div>
+          {% endif %}
+
+          <!-- CARD FIELDS (shown for card method) -->
+          <div id="card-fields">
+            <div class="co-section">
+              <div class="co-section-label">Contact</div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="co-email">Email</label>
+                  <input id="co-email" name="email" type="email"
+                         value="{{ user.email }}" required
+                         placeholder="you@example.com" />
+                </div>
+                <div class="field">
+                  <label for="co-name">Full name</label>
+                  <input id="co-name" name="full_name" type="text"
+                         value="{{ user.first_name }} {{ user.last_name }}"
+                         required placeholder="Jane Doe" />
+                </div>
+              </div>
+            </div>
+
+            <div class="co-section">
+              <div class="co-section-label">Card details</div>
+              <div class="field">
+                <label for="co-card-number">Card number</label>
+                <div class="co-card-input-wrap">
+                  <input id="co-card-number" name="card_number"
+                         type="text" inputmode="numeric" maxlength="19"
+                         placeholder="1234 5678 9012 3456"
+                         autocomplete="cc-number" />
+                  <span class="co-card-brand" id="co-card-brand">💳</span>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="co-expiry">Expiry</label>
+                  <input id="co-expiry" name="expiry" type="text"
+                         inputmode="numeric" maxlength="7"
+                         placeholder="MM / YY" autocomplete="cc-exp" />
+                </div>
+                <div class="field">
+                  <label for="co-cvc">CVC</label>
+                  <input id="co-cvc" name="cvc" type="text"
+                         inputmode="numeric" maxlength="4"
+                         placeholder="•••" autocomplete="cc-csc" />
+                </div>
+              </div>
+            </div>
+
+            <div class="co-section">
+              <div class="co-section-label">Billing address</div>
+              <div class="field">
+                <label for="co-address">Street address</label>
+                <input id="co-address" name="address" type="text"
+                       placeholder="123 Main St" />
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="co-city">City</label>
+                  <input id="co-city" name="city" type="text" placeholder="New York" />
+                </div>
+                <div class="field">
+                  <label for="co-zip">ZIP / Postal code</label>
+                  <input id="co-zip" name="zip" type="text" placeholder="10001" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="co-country">Country</label>
+                <select id="co-country" name="country">
+                  <option value="">Select country…</option>
+                  <option value="US">United States</option>
+                  <option value="GB">United Kingdom</option>
+                  <option value="CA">Canada</option>
+                  <option value="AU">Australia</option>
+                  <option value="DE">Germany</option>
+                  <option value="FR">France</option>
+                  <option value="NL">Netherlands</option>
+                  <option value="ES">Spain</option>
+                  <option value="IT">Italy</option>
+                  <option value="SE">Sweden</option>
+                  <option value="OTHER">Other</option>
+                </select>
+              </div>
             </div>
           </div>
 
-          <div class="field-row">
-            <div class="field">
-              <label for="co-expiry">Expiry</label>
-              <input id="co-expiry" name="expiry" type="text"
-                     inputmode="numeric" maxlength="5"
-                     placeholder="MM / YY" autocomplete="cc-exp" required />
-            </div>
-            <div class="field">
-              <label for="co-cvc">CVC</label>
-              <input id="co-cvc" name="cvc" type="text"
-                     inputmode="numeric" maxlength="4"
-                     placeholder="•••" autocomplete="cc-csc" required />
-            </div>
+          <!-- PAYPAL MESSAGE (shown for paypal method) -->
+          <div id="paypal-msg" class="co-section co-paypal-msg" style="display:none">
+            <div class="co-section-label">PayPal</div>
+            <p>You'll be redirected to PayPal to complete your payment securely after clicking the button below.</p>
           </div>
-        </div>
 
-        <!-- SECTION: billing address -->
-        <div class="co-section">
-          <div class="co-section-label">Billing address</div>
-          <div class="field">
-            <label for="co-address">Street address</label>
-            <input id="co-address" name="address" type="text"
-                   placeholder="123 Main St" required />
+          <p class="co-error-text" id="co-error" aria-live="polite"></p>
+
+          <div class="co-submit-row">
+            <button class="co-pay-btn" type="submit" id="pay-btn">
+              <span id="pay-label">Pay {{ plan.total_display|default:"now" }} →</span>
+            </button>
+            <p class="co-secure-note">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="2.5">
+                <rect x="3" y="11" width="18" height="11" rx="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+              Secured · Stripe · 256-bit TLS
+            </p>
           </div>
-          <div class="field-row">
-            <div class="field">
-              <label for="co-city">City</label>
-              <input id="co-city" name="city" type="text"
-                     placeholder="New York" required />
-            </div>
-            <div class="field">
-              <label for="co-zip">ZIP / Postal code</label>
-              <input id="co-zip" name="zip" type="text"
-                     placeholder="10001" required />
-            </div>
-          </div>
-          <div class="field">
-            <label for="co-country">Country</label>
-            <select id="co-country" name="country">
-              <option value="">Select country…</option>
-              <option value="US">United States</option>
-              <option value="GB">United Kingdom</option>
-              <option value="CA">Canada</option>
-              <option value="AU">Australia</option>
-              <option value="DE">Germany</option>
-              <option value="FR">France</option>
-              <option value="NL">Netherlands</option>
-              <option value="ES">Spain</option>
-              <option value="IT">Italy</option>
-              <option value="SE">Sweden</option>
-              <option value="OTHER">Other</option>
-            </select>
-          </div>
-        </div>
 
-        <p class="error-text" id="co-error" aria-live="polite"></p>
-
-        <div class="co-submit-row">
-          <button class="btn co-btn-pay" type="submit" id="pay-btn">
-            <span id="pay-label">Pay {{ plan.price_display|default:"now" }} →</span>
-          </button>
-          <p class="co-secure-note">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-            </svg>
-            Secured with 256-bit encryption
-          </p>
-        </div>
-
-      </form>
-    </div>
-
-<!--    {# ── RIGHT: order summary ────────────────────────────────────── #}-->
-    <aside class="co-side">
-
-      <div class="co-summary-card">
-        <div class="co-summary-label">Order summary</div>
-
-        <div class="co-plan-block">
-          <div class="co-plan-name">{{ plan.name }}</div>
-          <div class="co-plan-desc">{{ plan.description }}</div>
-        </div>
-
-        <ul class="co-features">
-<!--          {# ======================================================-->
-<!--             PLAN FEATURES — pass `plan.features` as a list from view-->
-<!--             e.g. plan.features = ["Unlimited webinars", "HD streaming", …]-->
-<!--             ====================================================== #}-->
-          {% for feature in plan.features %}
-            <li><span class="co-check">✓</span>{{ feature }}</li>
-          {% endfor %}
-        </ul>
-
-        <div class="co-divider"></div>
-
-        <div class="co-price-row">
-          <span>Subtotal</span>
-          <span>{{ plan.price_display }}</span>
-        </div>
-        {% if plan.tax_display %}
-          <div class="co-price-row co-muted">
-            <span>Tax</span>
-            <span>{{ plan.tax_display }}</span>
-          </div>
-        {% endif %}
-        <div class="co-price-row co-total">
-          <span>Total</span>
-
-          <span></span>
-        </div>
-
-        <div class="co-divider"></div>
-
-        <div class="co-billing-cycle">
-          <span class="co-cycle-dot"></span>
-          Billed {{ plan.billing_cycle|default:"monthly" }}
-        </div>
+        </form>
       </div>
 
-      <a class="co-back" href="#">← Change plan</a>
+      <!-- RIGHT: summary -->
+      <aside class="co-side">
+        <div class="co-summary">
+          <div class="co-section-label">Order summary</div>
 
-    </aside>
+          <div class="co-plan-name">{{ plan.name }}</div>
+          <div class="co-plan-desc">{{ plan.description }}</div>
 
+          <div class="co-interval-badge" id="interval-badge">
+            <!-- filled by JS -->
+          </div>
+
+          <ul class="co-features">
+            {% for line in plan.benefit.splitlines %}
+              {% if line.strip %}
+                <li><span class="co-check">✓</span>{{ line.strip }}</li>
+              {% endif %}
+            {% endfor %}
+          </ul>
+
+          <div class="co-divider"></div>
+
+          <div class="co-price-row">
+            <span>Plan</span>
+            <span>{{ plan.name }}</span>
+          </div>
+          <div class="co-price-row">
+            <span>Billing</span>
+            <span id="billing-label">—</span>
+          </div>
+          <div class="co-price-row co-price-total">
+            <span>Total</span>
+            <span id="total-amount">—</span>
+          </div>
+
+          <div class="co-divider"></div>
+
+          <div class="co-cycle-row">
+            <span class="co-cycle-dot"></span>
+            <span id="cycle-text">—</span>
+          </div>
+        </div>
+      </aside>
+
+    </div>
   </main>
 
-{% endblock %}
-{% block js %}
+  <script>
+    // values injected from Django view
+    const PLAN_PRICE    = parseFloat("{{ plan.price }}");
+    const PLAN_CURRENCY = "{{ plan.currency|upper }}";
+    const INTERVAL      = "{{ interval }}";   // month | 3month | 6month | year
+
+    const INTERVAL_MAP = {
+      month:   { months: 1,  label: "Monthly",         save: null,  cycle: "Billed every month"         },
+      "3month":{ months: 3,  label: "Every 3 months",  save: "5%",  cycle: "Billed every 3 months"      },
+      "6month":{ months: 6,  label: "Every 6 months",  save: "10%", cycle: "Billed every 6 months"      },
+      year:    { months: 12, label: "Yearly",           save: "20%", cycle: "Billed once a year"         },
+    };
+
+    const iv    = INTERVAL_MAP[INTERVAL] || INTERVAL_MAP["month"];
+    const total = (PLAN_PRICE * iv.months).toFixed(2);
+
+    document.getElementById("billing-label").textContent  = iv.label;
+    document.getElementById("total-amount").textContent   = `${PLAN_CURRENCY} ${total}`;
+    document.getElementById("cycle-text").textContent     = iv.cycle;
+    document.getElementById("pay-label").textContent      = `Pay ${PLAN_CURRENCY} ${total} →`;
+
+    const badge = document.getElementById("interval-badge");
+    if (iv.save) {
+      badge.textContent = `💰 Save ${iv.save} vs monthly`;
+      badge.style.display = "inline-flex";
+    }
+  </script>
   <script src="{% static 'js/checkout.js' %}"></script>
-{% endblock %}
+</body>
+</html>
