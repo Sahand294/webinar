@@ -130,12 +130,17 @@ class Plan(models.Model):
     )
 
     name = models.CharField(max_length=100)
+    look_up_key = models.CharField(max_length=100,unique=True,null=True)
     description = models.TextField(blank=True)
 
     # Stripe Price ID (created in Stripe Dashboard)
     stripe_price_id = models.CharField(
         max_length=255,
         unique=True
+    )
+    stripe_product_id = models.CharField(
+        max_length=255,
+        unique=True,null=True
     )
     benefit = models.TextField()
     price = models.DecimalField(

@@ -1,13 +1,10 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Choose a plan</title>
-  {% load static %}
+{% extends "index.html" %}
+{% load static %}
+{% block title %}Pricing — Signal.live{% endblock %}
+{% block css %}
   <link rel="stylesheet" href="{% static 'css/pricing.css' %}" />
-</head>
-<body>
+{% endblock %}
+{% block content %}
 
   <div class="pg-bg">
     <div class="pg-orb pg-orb-a"></div>
@@ -18,7 +15,6 @@
 
     <!-- header -->
     <header class="pg-header">
-      <a class="pg-logo" href="/">Signal<em>.live</em></a>
       <p class="pg-sub" id="pg-sub-text">Simple pricing. Cancel any time.</p>
     </header>
 
@@ -27,10 +23,6 @@
 
       <div class="pg-cards">
 
-<!--      {# ======================================================-->
-<!--         PLANS — pass `plans` from your view as a list of Plan objects-->
-<!--         The JS reads data-* attributes to compute interval prices-->
-<!--         ====================================================== #}-->
         {% for plan in plans %}
         <div class="pg-card {% if plan.name|lower == 'pro' %}pg-card-featured{% endif %}"
              data-plan-id="{{ plan.id }}"
@@ -91,10 +83,11 @@
       </div>
 
       <div class="pg-card pg-card-featured pg-summary-card">
-
         <div class="pg-card-top">
           <div class="pg-plan-name" id="pg-summary-name">Plan</div>
-          <div class="pg-plan-desc" id="pg-summary-desc">You're billed for this plan on the interval you pick below.</div>
+          <div class="pg-plan-desc" id="pg-summary-desc">
+            You're billed for this plan on the interval you pick above.
+          </div>
         </div>
 
         <div class="pg-price-block">
@@ -107,12 +100,10 @@
         <a class="pg-cta" id="pg-checkout-cta" href="#">
           Continue to checkout →
         </a>
-
       </div>
 
     </section>
 
-    <!-- payment method note -->
     <p class="pg-note">
       All plans include a 7-day free trial. No charge until the trial ends.
       Accepted: Visa, Mastercard, Amex, PayPal.
@@ -120,106 +111,7 @@
 
   </main>
 
-  <script>
-    // interval multipliers & labels
-    const INTERVALS = {
-      month:    { multiplier: 1,    label: "monthly",         per: "/ mo", save: null  },
-      "3month": { multiplier: 2.85, label: "every 3 months",  per: "/ mo", save: "5%"  },
-      "6month": { multiplier: 5.4,  label: "every 6 months",  per: "/ mo", save: "10%" },
-      year:     { multiplier: 9.6,  label: "yearly",          per: "/ mo", save: "20%" },
-    };
-
-    function getMonths(iv) {
-      if (iv === "3month") return 3;
-      if (iv === "6month") return 6;
-      if (iv === "year")   return 12;
-      return 1;
-    }
-
-    let currentInterval = "month";
-    let selectedPlan = null; // populated from the chosen card's dataset
-
-    const stepPlan     = document.getElementById("pg-step-plan");
-    const stepInterval = document.getElementById("pg-step-interval");
-    const subText      = document.getElementById("pg-sub-text");
-    const intBtns      = document.querySelectorAll(".pg-int-btn");
-    const saveBadge    = document.getElementById("save-badge");
-    const backBtn      = document.getElementById("pg-back-btn");
-
-    function updateSummary() {
-      if (!selectedPlan) return;
-
-      const iv      = INTERVALS[currentInterval];
-      const base    = selectedPlan.basePrice;
-      const monthly = currentInterval === "month"
-        ? base
-        : (base * iv.multiplier / getMonths(currentInterval)).toFixed(2);
-
-      document.getElementById("pg-summary-name").textContent     = selectedPlan.name;
-      document.getElementById("pg-summary-currency").textContent = selectedPlan.currency;
-      document.getElementById("pg-summary-amount").textContent   = monthly;
-      document.getElementById("pg-summary-per").textContent      = iv.per;
-      document.getElementById("pg-summary-billed").textContent =
-        iv.multiplier === 1
-          ? "Billed monthly"
-          : `Billed ${iv.label} · ${(base * iv.multiplier).toFixed(2)} total`;
-
-      document.getElementById("pg-checkout-cta").href =
-        `/checkout/Subscription/${selectedPlan.id}?interval=${currentInterval}`;
-
-      if (iv.save) {
-        saveBadge.textContent = `Save ${iv.save}`;
-        saveBadge.style.opacity = "1";
-      } else {
-        saveBadge.style.opacity = "0";
-      }
-    }
-
-    function showIntervalStep(planEl) {
-      selectedPlan = {
-        id: planEl.dataset.planId,
-        name: planEl.dataset.planName,
-        basePrice: parseFloat(planEl.dataset.basePrice),
-        currency: planEl.dataset.currency,
-      };
-
-      // reset interval to monthly each time a new plan is chosen
-      currentInterval = "month";
-      intBtns.forEach(b => b.classList.remove("active"));
-      document.querySelector('.pg-int-btn[data-interval="month"]').classList.add("active");
-
-      stepPlan.classList.add("pg-hidden");
-      stepInterval.classList.remove("pg-hidden");
-      subText.textContent = `Choose how often you'd like to be billed for ${selectedPlan.name}.`;
-
-      updateSummary();
-      stepInterval.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-
-    function showPlanStep() {
-      stepInterval.classList.add("pg-hidden");
-      stepPlan.classList.remove("pg-hidden");
-      subText.textContent = "Simple pricing. Cancel any time.";
-      selectedPlan = null;
-    }
-
-    document.querySelectorAll(".pg-choose-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const card = btn.closest(".pg-card");
-        showIntervalStep(card);
-      });
-    });
-
-    backBtn.addEventListener("click", showPlanStep);
-
-    intBtns.forEach(btn => {
-      btn.addEventListener("click", () => {
-        intBtns.forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        currentInterval = btn.dataset.interval;
-        updateSummary();
-      });
-    });
-  </script>
-</body>
-</html>
+{% endblock %}
+{% block js %}
+  <script src="{% static 'js/pricing.js' %}"></script>
+{% endblock %}

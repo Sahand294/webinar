@@ -7,6 +7,12 @@ urlpatterns = [
 
     # users
     path("users/",                              v.user,                  name="admin_users"),
+    path("plans/",                              v.admin_plans,                  name="admin_plans"),
+    path("deactivate_plan/<int:plan_id>",                              v.admin_deactivate_plan,                  name="admin_deactivate_plan"),
+    path("activate_plan/<int:plan_id>",                              v.admin_activate_plan,                  name="admin_activate_plan"),
+    path("update_plan/<int:plan_id>",                              v.admin_update_plan,                  name="admin_update_plan"),
+    path("delete_plan/<int:plan_id>",                              v.admin_delete_plan,                  name="admin_delete_plan"),
+    path("create_plan/",                              v.admin_create_plan,                  name="admin_create_plan"),
     path("users/create/",                       v.create_user,           name="admin_create_user"),
     path("users/<int:id>/edit/",               v.edit_user,             name="admin_edit_user"),
     path("users/<int:id>/delete/",             v.delete_user,           name="admin_delete_user"),

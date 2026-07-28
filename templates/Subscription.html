@@ -1,15 +1,11 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Checkout — {{ plan.name }}</title>
-  {% load static %}
+{% extends "index.html" %}
+{% load static %}
+{% block title %}Checkout — {{ plan.name }}{% endblock %}
+{% block css %}
   <link rel="stylesheet" href="{% static 'css/checkout.css' %}" />
-  <!-- Stripe.js -->
   <script src="https://js.stripe.com/v3/" defer></script>
-</head>
-<body>
+{% endblock %}
+{% block content %}
 
   <div class="co-bg">
     <div class="co-orb co-orb-a"></div>
@@ -18,13 +14,14 @@
 
   <main class="co-wrap">
 
-    <a class="co-back" href="{% url "price" %}">← Change plan</a>
+    <a class="co-back" href="{% url 'price' %}">← Change plan</a>
 
     <div class="co-shell">
 
       <!-- LEFT: form -->
       <div class="co-main">
-        <h1>{{sub.name}}</h1>
+        <h1>{{ sub.name }}</h1>
+
         <!-- payment method picker -->
         <div class="co-card co-method-card">
           <div class="co-section-label">Payment method</div>
@@ -38,12 +35,12 @@
           </div>
         </div>
 
-<!
-<!--           CHECKOUT FORM-->
-<!--           action → e.g.  url 'checkout_submit' -->
-<!--           This POSTs plan_id + interval + payment_method to Django,-->
-<!--           which creates a Stripe Checkout Session and redirects.-->
-
+        {# ======================================================
+           CHECKOUT FORM
+           action → e.g. {% url 'checkout_submit' %}
+           POSTs plan_id + interval + payment_method to Django,
+           which creates a Stripe Checkout Session and redirects.
+           ====================================================== #}
         <form class="co-card co-form-card" id="checkoutForm"
               method="post" action="">
           {% csrf_token %}
@@ -55,7 +52,7 @@
             <div class="co-banner co-banner-error"><i></i><span>{{ error }}</span></div>
           {% endif %}
 
-          <!-- CARD FIELDS (shown for card method) -->
+          <!-- CARD FIELDS -->
           <div id="card-fields">
             <div class="co-section">
               <div class="co-section-label">Contact</div>
@@ -140,7 +137,7 @@
             </div>
           </div>
 
-          <!-- PAYPAL MESSAGE (shown for paypal method) -->
+          <!-- PAYPAL MESSAGE -->
           <div id="paypal-msg" class="co-section co-paypal-msg" style="display:none">
             <div class="co-section-label">PayPal</div>
             <p>You'll be redirected to PayPal to complete your payment securely after clicking the button below.</p>
@@ -173,9 +170,7 @@
           <div class="co-plan-name">{{ plan.name }}</div>
           <div class="co-plan-desc">{{ plan.description }}</div>
 
-          <div class="co-interval-badge" id="interval-badge">
-            <!-- filled by JS -->
-          </div>
+          <div class="co-interval-badge" id="interval-badge"></div>
 
           <ul class="co-features">
             {% for line in plan.benefit.splitlines %}
@@ -212,33 +207,33 @@
     </div>
   </main>
 
+{% endblock %}
+{% block js %}
   <script>
-    // values injected from Django view
     const PLAN_PRICE    = parseFloat("{{ plan.price }}");
     const PLAN_CURRENCY = "{{ plan.currency|upper }}";
-    const INTERVAL      = "{{ interval }}";   // month | 3month | 6month | year
+    const INTERVAL      = "{{ interval }}";
 
     const INTERVAL_MAP = {
-      month:   { months: 1,  label: "Monthly",         save: null,  cycle: "Billed every month"         },
-      "3month":{ months: 3,  label: "Every 3 months",  save: "5%",  cycle: "Billed every 3 months"      },
-      "6month":{ months: 6,  label: "Every 6 months",  save: "10%", cycle: "Billed every 6 months"      },
-      year:    { months: 12, label: "Yearly",           save: "20%", cycle: "Billed once a year"         },
+      month:    { months: 1,  label: "Monthly",        save: null,  cycle: "Billed every month"    },
+      "3month": { months: 3,  label: "Every 3 months", save: "5%",  cycle: "Billed every 3 months" },
+      "6month": { months: 6,  label: "Every 6 months", save: "10%", cycle: "Billed every 6 months" },
+      year:     { months: 12, label: "Yearly",          save: "20%", cycle: "Billed once a year"    },
     };
 
     const iv    = INTERVAL_MAP[INTERVAL] || INTERVAL_MAP["month"];
     const total = (PLAN_PRICE * iv.months).toFixed(2);
 
-    document.getElementById("billing-label").textContent  = iv.label;
-    document.getElementById("total-amount").textContent   = `${PLAN_CURRENCY} ${total}`;
-    document.getElementById("cycle-text").textContent     = iv.cycle;
-    document.getElementById("pay-label").textContent      = `Pay ${PLAN_CURRENCY} ${total} →`;
+    document.getElementById("billing-label").textContent = iv.label;
+    document.getElementById("total-amount").textContent  = `${PLAN_CURRENCY} ${total}`;
+    document.getElementById("cycle-text").textContent    = iv.cycle;
+    document.getElementById("pay-label").textContent     = `Pay ${PLAN_CURRENCY} ${total} →`;
 
     const badge = document.getElementById("interval-badge");
     if (iv.save) {
-      badge.textContent = `💰 Save ${iv.save} vs monthly`;
-      badge.style.display = "inline-flex";
+      badge.textContent    = `💰 Save ${iv.save} vs monthly`;
+      badge.style.display  = "inline-flex";
     }
   </script>
   <script src="{% static 'js/checkout.js' %}"></script>
-</body>
-</html>
+{% endblock %}

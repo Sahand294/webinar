@@ -19,9 +19,8 @@
   </section>
 
   <main class="wrap section adm-home-shell">
-
 {#       DASHBOARD STATS — pass these from your view:#}
-{#       total_users, total_webinars, total_subscriptions, total_roles#}
+{#       total_users, total_webinars, total_subscriptions, total_plans, total_roles#}
 {#       ====================================================== #}
     <div class="adm-stats">
       <div class="adm-stat-card">
@@ -34,7 +33,11 @@
       </div>
       <div class="adm-stat-card">
         <span class="adm-stat-label">Subscriptions</span>
-        <span class="adm-stat-val">0</span>
+        <span class="adm-stat-val">{{ total_subscriptions|default:"—" }}</span>
+      </div>
+      <div class="adm-stat-card">
+        <span class="adm-stat-label">Plans</span>
+        <span class="adm-stat-val">{{ total_plans|default:"—" }}</span>
       </div>
 {#      <div class="adm-stat-card">#}
 {#        <span class="adm-stat-label">Role entries</span>#}
@@ -43,8 +46,6 @@
     </div>
 
     <div class="adm-nav-grid">
-
-
 {#         USERS CARD — point href to your admin_users URL#}
 {#         e.g. href="{% url 'admin_users' %}"#}
 {#         ====================================================== #}
@@ -69,7 +70,7 @@
         <span class="adm-nav-arrow">→</span>
       </a>
 
-      <a class="adm-nav-card" href="#">
+      <a class="adm-nav-card" href="{% url 'admin_subscriptions' %}">
         <div class="adm-nav-icon">💳</div>
         <div class="adm-nav-info">
           <h3>Subscriptions</h3>
@@ -78,7 +79,17 @@
         <span class="adm-nav-arrow">→</span>
       </a>
 
-
+{#         PLANS CARD — point href to your admin_plans URL#}
+{#         e.g. href="{% url 'admin_plans' %}"#}
+{#         ====================================================== #}
+      <a class="adm-nav-card" href="{% url 'admin_plans' %}">
+        <div class="adm-nav-icon">🗂️</div>
+        <div class="adm-nav-info">
+          <h3>Plans</h3>
+          <p>Create, edit, and delete subscription plans.</p>
+        </div>
+        <span class="adm-nav-arrow">→</span>
+      </a>
 
     </div>
   </main>
