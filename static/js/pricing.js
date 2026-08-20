@@ -42,7 +42,7 @@
       : `Billed ${iv.label} · ${(base * iv.multiplier).toFixed(2)} total`;
 
     document.getElementById("pg-checkout-cta").href =
-      `/checkout/Subscription/${selectedPlan.id}?interval=${currentInterval}`;
+      `/subscription/Subscription/${selectedPlan.id}?interval=${currentInterval}`;
 
     if (iv.save) {
       saveBadge.textContent  = `Save ${iv.save}`;

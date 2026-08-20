@@ -1,19 +1,29 @@
+import os
+import stripe
 from django.contrib.auth import authenticate
 from django.shortcuts import render, redirect
 from models.models import *
-
+from check_for_deleted import both
 
 # Create your views here.
 def home(request):
+    both()
     if request.user.is_authenticated:
         user = User.objects.get(id=request.user.id)
         if user.birthdate is None or user.gender is None:
             return redirect("complete")
     webinars = Webinar.objects.all()
     special_webinars = []
+    # for i in webinars:
+    #     i.delete()
+    stripe.api_key = os.getenv("CLIENT")
+    balance = stripe.Balance.retrieve(
+        stripe_account=request.user.stripe_account_id
+    )
+    print(balance)
     for i in webinars:
         type = Category_Webinar.objects.filter(webinar_id=i.id).first()
-        print(type)
+
         # cat = Type.objects.filter(id=type.category_id).first()
         # if cat.name == 'Special':
         #     print(i.name)
@@ -23,6 +33,7 @@ def home(request):
 
 
 def contact(request):
+    both()
     if request.user.is_authenticated:
         user = User.objects.get(id=request.user.id)
         if user.birthdate is None or user.gender is None:
@@ -31,6 +42,7 @@ def contact(request):
 
 
 def about_us(request):
+    both()
     if request.user.is_authenticated:
         user = User.objects.get(id=request.user.id)
         if user.birthdate is None or user.gender is None:
@@ -45,9 +57,10 @@ from django.http import JsonResponse
 
 
 def get_webinar_by_js(request):
+    both()
     if request.user.is_authenticated:
         user = User.objects.get(id=request.user.id)
-        print(request.user.username)
+
         if user.birthdate is None or user.gender is None:
             return redirect("complete")
     load_js = request.GET.get("load_js", 0)
@@ -74,14 +87,12 @@ def get_webinar_by_js(request):
         webinars = webinars.filter(price__lt=20)
     elif price == "under50":
         webinars = webinars.filter(price__lt=50)
-    print(cats)
-    for i in webinars:
-        print("webinars: ", i.name)
+
     paginator = Paginator(webinars, 2)
     current_page = paginator.get_page(page)
 
     if load_js == "1":
-        print("yes load js for debugg reasons bbbbbbbbbbbbbbbbbbbbbbbbbb")
+        # print("yes load js for debugg reasons bbbbbbbbbbbbbbbbbbbbbbbbbb")
 
 
         data = []
@@ -111,7 +122,7 @@ def get_webinar_by_js(request):
         paginator = Paginator(webinars, 2)
         current_page = paginator.get_page(page)
 
-        print("current page ", current_page)
+
         return render(request, "webinars.html", {
             "webinars": current_page
         })

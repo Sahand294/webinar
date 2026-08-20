@@ -1,16 +1,17 @@
 from django.contrib.auth import authenticate, login,logout
 from django.contrib.sessions.models import Session
 from django.shortcuts import render, redirect
-
+from check_for_deleted import both
 from models.models import *
 
 
 # Create your views here.
 
 def signup(request):
-    print("hi1")
+    both()
+
     if request.method == 'POST':
-        print("hi")
+
         first_name = request.POST.get('firstname')
         last_name = request.POST.get('lastname')
         username = request.POST.get('username')
@@ -27,6 +28,7 @@ def signup(request):
         return redirect('login')
     return render(request, 'signup.html')
 def complete(request):
+    both()
     if request.method == 'POST':
         gender = request.POST.get('gender')
         birthday = request.POST.get('birthday')
@@ -37,6 +39,7 @@ def complete(request):
         return redirect('home')
     return render(request, 'complete_profile.html')
 def Login(request):
+    both()
     if request.method == 'POST':
         username = request.POST['username']
         password = request.POST['password']
@@ -50,9 +53,11 @@ def Login(request):
 
     return render(request, 'login.html')
 def Logout(request):
+    both()
     logout(request)
     return redirect('home')
 def Account(request):
+    both()
     if request.user.is_authenticated:
         user = User.objects.get(id=request.user.id)
         if user.birthdate is None or user.gender is None:
@@ -98,13 +103,26 @@ def Account(request):
             your_webinars.append(i)
         else:
             others_webinars.append(i)
-    print(others_webinars,your_webinars)
-    sub = True
-    webinars_left = 10
-    return render(request, 'account.html',{'user':user,'hosted':your_webinars,
+
+    active_subscription = True
+    sub = 0
+    subs = Subscription.objects.filter(user_id=request.user.id).all()
+    for i in subs:
+        if i.status == "working":
+            sub = i
+    if sub == 0:
+        active_subscription = False
+        return render(request, 'account.html', {'user': user, 'hosted': your_webinars,
+                                                'joined': others_webinars,
+                                                "has_active_subscription": active_subscription})
+    else:
+        plan = Plan.objects.get(id=sub.plan_id)
+        webinars_left = 10
+        return render(request, 'account.html',{'user':user,'hosted':your_webinars,
                                            "webinars_left":webinars_left,
-                                           'joined':others_webinars,"has_active_subscription":sub})
+                                           'joined':others_webinars,"has_active_subscription":active_subscription,"active_subscription":plan,"subscription":sub})
 def delete_account(request):
+    both()
     user = User.objects.get(id=request.user.id)
     logout(request)
     user.delete()

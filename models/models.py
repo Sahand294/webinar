@@ -19,7 +19,10 @@ class Category(models.Model):
 class User(AbstractUser):
     db_table = 'Users'
     # this comes and wel
-
+    stripe_account_id = models.CharField(
+        max_length=255,
+        unique=True,null=True
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     gender = models.CharField(max_length=10, blank=True, null=True)
@@ -39,6 +42,14 @@ class Webinar(models.Model):
     title_image = models.ImageField(upload_to='webinar_images/', null=True)
     hosted_at = models.DateTimeField(null=True)
     link = models.URLField(null=True)
+    stripe_price_id = models.CharField(
+        max_length=255,
+        unique=True,null=True
+    )
+    stripe_product_id = models.CharField(
+        max_length=255,
+        unique=True,null=True
+    )
     ticket_expiration = models.DateTimeField(null=True)
     type = models.CharField(max_length=20, choices=[('public', 'Public'), ('private', 'Private')], null=True)
     price = models.DecimalField(max_digits=10, decimal_places=2)

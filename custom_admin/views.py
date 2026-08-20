@@ -6,17 +6,20 @@ from django.core.paginator import Paginator
 from models.models import *
 import stripe
 from service.plan_service import *
+from check_for_deleted import both
 PAGE = 2
 import os
 
 # Create your views here.
 def delete_user(request, id):
+    both()
     u = User.objects.get(id=id)
     u.delete()
     return redirect("admin_main")
 
 
 def user(request):
+    both()
     if request.user.is_authenticated:
         user = User.objects.get(id=request.user.id)
         if user.birthdate is None or user.gender is None:
@@ -48,6 +51,7 @@ def user(request):
 
 
 def edit_user(request, id):
+    both()
     if request.user.is_authenticated:
         user = User.objects.get(id=request.user.id)
         if user.birthdate is None or user.gender is None:
@@ -79,6 +83,7 @@ def edit_user(request, id):
 
 
 def create_user(request):
+    both()
     if request.user.is_authenticated:
         user = User.objects.get(id=request.user.id)
         if user.birthdate is None or user.gender is None:
@@ -107,6 +112,7 @@ def create_user(request):
 
 
 def main_admin(request):
+    both()
     if request.user.is_authenticated:
         user = User.objects.get(id=request.user.id)
         if user.birthdate is None or user.gender is None:
@@ -119,6 +125,7 @@ def main_admin(request):
 
 
 def webinar(request):
+    both()
     if request.user.is_authenticated:
         user = User.objects.get(id=request.user.id)
         if user.birthdate is None or user.gender is None:
@@ -149,6 +156,7 @@ def webinar(request):
 
 
 def activate_webinar(request, id):
+    both()
     webinar = Webinar.objects.get(id=id)
     webinar.type = "public"
     webinar.save()
@@ -156,12 +164,14 @@ def activate_webinar(request, id):
 
 
 def deactivate_webinar(request, id):
+    both()
     webinar = Webinar.objects.get(id=id)
     webinar.type = "private"
     webinar.save()
     return redirect("admin_webinars")
 
 def admin_plans(request):
+    both()
     if request.user.is_authenticated:
         user = User.objects.get(id=request.user.id)
         if user.birthdate is None or user.gender is None:
@@ -171,7 +181,6 @@ def admin_plans(request):
     page = request.GET.get("page", 1)
     stripe.api_key = os.getenv("CLIENT")
     product = stripe.Product.retrieve("prod_UvafSsbqdbP7I7")
-    print(product["name"])
     # filters
     search_name = request.GET.get("search_name", "").strip()
     status = request.GET.get("status", "")
@@ -221,6 +230,7 @@ def admin_plans(request):
 
 
 def admin_create_plan(request):
+    both()
     if request.method != "POST":
         return redirect("admin_plans")
 
@@ -235,6 +245,7 @@ def admin_create_plan(request):
 
 
 def admin_update_plan(request, plan_id):
+    both()
     if request.method != "POST":
         return redirect("admin_plans")
 
@@ -249,6 +260,7 @@ def admin_update_plan(request, plan_id):
 
 
 def admin_activate_plan(request, plan_id):
+    both()
     if request.method != "POST":
         return redirect("admin_plans")
 
@@ -261,6 +273,7 @@ def admin_activate_plan(request, plan_id):
 
 
 def admin_deactivate_plan(request, plan_id):
+    both()
     if request.method != "POST":
         return redirect("admin_plans")
     stripe.api_key = os.getenv("CLIENT")
@@ -274,6 +287,7 @@ def admin_deactivate_plan(request, plan_id):
 
 
 def admin_delete_plan(request, plan_id):
+    both()
     if request.method != "POST":
         return redirect("admin_plans")
 
@@ -288,9 +302,10 @@ def admin_delete_plan(request, plan_id):
     return redirect("admin_plans")
 
 def admin_sub(request):
+    both()
     if request.user.is_authenticated:
         user = User.objects.get(id=request.user.id)
-        print(request.user.username)
+
         if user.birthdate is None or user.gender is None:
             return redirect("complete")
 
@@ -317,7 +332,7 @@ def admin_sub(request):
     current_page = paginator.get_page(page)
 
     if load_js == "1":
-        print("yes load js for debug reasons bbbbbbbbbbbbbbbbbbbbbbbbbb")
+        # print("yes load js for debug reasons bbbbbbbbbbbbbbbbbbbbbbbbbb")
 
         data = []
         for sub in current_page:
@@ -345,7 +360,7 @@ def admin_sub(request):
         })
 
     else:
-        print("current page ", current_page)
+
         return render(request, "admin_subscriptions.html", {
             "subscriptions": current_page,
             "users": User.objects.all(),

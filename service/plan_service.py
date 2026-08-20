@@ -1,10 +1,12 @@
 from models.models import Plan
 import stripe
+from decimal import Decimal
 from django.db import transaction
 def create_plan(name,description,amount,api_key,benefit,interval="month",):
     stripe_product = None
     stripe_price = None
     stripe.api_key = api_key
+    price = float(amount)
     try:
 
         with transaction.atomic():
@@ -15,21 +17,20 @@ def create_plan(name,description,amount,api_key,benefit,interval="month",):
 
             stripe_price = stripe.Price.create(
                 product=stripe_product.id,
-                unit_amount=(amount*100),
+                unit_amount=int(Decimal(amount) * 100),
                 currency="usd",
                 recurring={
                     "interval": interval
                 }
             )
-        print("price_id",stripe_price)
-        print("product_id",stripe_product)
+
         plan = Plan.objects.create(
             name=name,
             description=description,
             stripe_price_id=stripe_price.id,
             stripe_product_id=stripe_product.id,
             benefit=benefit,
-            price=amount,
+            price=price,
             currency="USD",
             interval=interval,
             is_active=True,
@@ -63,14 +64,14 @@ def edit_plan(name,description,amount,api_key,benefit,plan_id,interval="month"):
     stripe_price = None
     stripe.api_key = api_key
     plan = Plan.objects.get(id=plan_id)
-    price = int(float(amount)*100)
+    price = float(amount)
     try:
 
         with transaction.atomic():
             stripe_product = stripe.Product.modify(id=plan.stripe_product_id,name=name,description=description)
             new_price = stripe.Price.create(
                 product=stripe_product.id,
-                unit_amount=price,
+                unit_amount=int(Decimal(amount) * 100),
                 currency="usd",
                 recurring={
                     "interval": interval
@@ -84,26 +85,8 @@ def edit_plan(name,description,amount,api_key,benefit,plan_id,interval="month"):
                 active=False
             )
 
-            # subscription = stripe.Subscription.retrieve(
-            #     "sub_xxxxxxxxx"
-            # )
-            #
-            # subscription_item_id = subscription["items"]["data"][0]["id"]
-            #
-            # updated_subscription = stripe.Subscription.modify(
-            #     "sub_xxxxxxxxx",
-            #     items=[
-            #         {
-            #             "id": subscription_item_id,
-            #             "price": "price_premium_xxxxxxxxx",
-            #         }
-            #     ],
-            #     proration_behavior="create_prorations"
-            # )
-
-
         plan.name = name
-        plan.price = float(amount)
+        plan.price = price
         plan.description = description
         plan.benefit = benefit
         plan.interval = interval
