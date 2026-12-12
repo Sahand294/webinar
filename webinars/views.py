@@ -1,3 +1,5 @@
+from functools import wraps
+
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect
 from models.models import *
@@ -9,12 +11,33 @@ from .serializers import ProfileSerializer
 from check_for_deleted import both
 from .stripe_webinar import create_checkout_session_webinar
 import stripe
+from rest_framework.permissions import IsAuthenticated
 import os
 class ProfileViewSet(viewsets.ModelViewSet):
-    
-    queryset = Webinar.objects.all()
-    serializer_class = ProfileSerializer
+    permission_classes = [IsAuthenticated]
+    def get_queryset(self):
+        w_id = Webinar_User.objects.filter(user_id=self.request.user.id,role="HOST").values_list("webinar_id",flat=True)
 
+        queryset = Webinar.objects.filter(id__in=w_id)
+        return queryset
+    serializer_class = ProfileSerializer
+def owner_only(func):
+    @wraps(func)
+    @login_required
+    def wrapper(request, *args, **kwargs):
+        webinar_id = kwargs.get("id")
+
+        rel_status = Webinar_User.objects.filter(
+            webinar_id=webinar_id,
+            user_id=request.user.id
+        ).first()
+
+        if not rel_status or rel_status.role != "HOST":
+            return redirect("home")
+
+        return func(request, *args, **kwargs)
+
+    return wrapper
 
 # Create your views here.
 # DECORATOR MODEL DOWN THERE 👇
@@ -32,6 +55,7 @@ class ProfileViewSet(viewsets.ModelViewSet):
 #     return wrapper
 def success_webinar(request):
     return render(request,"subscription_success.html")
+@owner_only
 def delete_webinar(request,id):
     both()
     stripe.api_key = os.getenv("CLIENT")
@@ -87,6 +111,7 @@ def webinar_detail(request, id):
     #     host_edit_webinar(request, id)
         return render(request, 'webinar.html', {'w': webinar,"user":request.user,"categories":list(Category.objects.all()),
                                                 "selected_category":category,"host":host_name})
+@owner_only
 def edit_webinar(request, id):
     both()
     if request.user.is_authenticated:

@@ -7,6 +7,8 @@ from django.urls import reverse
 from django.core.paginator import Paginator
 from models.models import *
 import stripe
+from django.utils.crypto import get_random_string
+
 from service.plan_service import *
 from check_for_deleted import both
 import secrets
@@ -20,7 +22,6 @@ from django.shortcuts import render, redirect
 from django.urls import reverse
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
-
 from .send_email import SendMail  # Change this if your email file has a different name
 PAGE = 2
 import os
@@ -31,6 +32,7 @@ def admin_only(func):
             return redirect("webinars")
         return func(request, *args, **kwargs)
     return wrapper
+
 # Create your views here.
 @admin_only
 @require_POST
@@ -83,7 +85,7 @@ def edit_user(request, id):
     username = request.POST.get('username')
     first_name = request.POST.get('first_name')
     last_name = request.POST.get('last_name')
-    password = request.POST.get('password')
+    password = request.POST.get('change_password')
     email = request.POST.get('email')
     gender = request.POST.get('gender')
     birthday = request.POST.get('birthday')
@@ -100,7 +102,34 @@ def edit_user(request, id):
     if birthday:
         user.birthdate = birthday
     if password:
-        pass
+        print("hi")
+        rand_password = get_random_string(12)
+        user.set_password(rand_password)
+        subject = "Your Account Password Has Been Updated"
+
+        body = f"""
+        Hello {user.first_name},
+
+        An administrator has updated the password associated with your account.
+
+        Your new temporary login password is:
+
+        Password: {rand_password}
+
+        You can now use this password to log in to your account.
+
+        For security reasons, we strongly recommend changing your password after logging in.
+
+        If you did not expect this change, please contact the administrator.
+
+        Best regards,
+        The Webinar Team
+        """
+        SendMail.send_mail(
+            subject=subject,
+            receiver_email=user.email,
+            body=body
+        )
     user.save()
     return redirect("admin_main")
 @require_POST

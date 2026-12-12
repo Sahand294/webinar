@@ -128,6 +128,7 @@
                                         {% csrf_token %}
                                         <input type="hidden" name="action" value="edit_user"/>
                                         <input type="hidden" name="user_id" value="{{ u.id }}"/>
+                                        <input type="hidden" name="change_password" value="false">
                                         <div class="field-row">
                                             <div class="field"><label>First name</label>
                                                 <input name="first_name" type="text" value="{{ u.first_name }}"
@@ -144,16 +145,12 @@
                                                 <input name="email" type="email" value="{{ u.email }}" required/></div>
                                         </div>
                                         <div class="field-row">
-                                            <div class="field" id="pwd-field-{{ u.id }}" style="display:none">
-                                                <label>New password</label>
-                                                <input name="password" type="password" placeholder="••••••••" disabled/>
-                                            </div>
-                                            <div class="field" style="justify-content:flex-end">
-                                                <button type="button"
-                                                        class="btn btn-ghost btn-xs adm-pwd-toggle"
-                                                        data-target="pwd-field-{{ u.id }}">Change password
-                                                </button>
-                                            </div>
+
+                                            <button type="button"
+                                                    class="btn btn-ghost btn-xs adm-pwd-toggle"
+                                                    data-target="pwd-field-{{ u.id }}">
+                                                Change password
+                                            </button>
                                             <div class="field"><label>Role</label>
                                                 <select name="is_staff">
                                                     <option value="0" {% if not u.is_staff %}selected{% endif %}>User
@@ -180,10 +177,10 @@
             </div>
         </div>
 
-  
-    {# standalone CSRF token for JS pagination row renders #}
-    <form id="csrf-holder" style="display:none">{% csrf_token %}</form>
-  </main>
+
+        {# standalone CSRF token for JS pagination row renders #}
+        <form id="csrf-holder" style="display:none">{% csrf_token %}</form>
+    </main>
 {% endblock %}
 {% block js %}
     <script src="{% static 'js/admin_users.js' %}"></script>
