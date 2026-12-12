@@ -1,3 +1,5 @@
+from functools import wraps
+from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.http import JsonResponse
 from django.shortcuts import render, redirect
@@ -7,17 +9,38 @@ from models.models import *
 import stripe
 from service.plan_service import *
 from check_for_deleted import both
+import secrets
+from django.http import HttpResponse
+from django.contrib import messages
+from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.tokens import default_token_generator
+from django.core.exceptions import ValidationError
+from django.shortcuts import render, redirect
+from django.urls import reverse
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
+
+from .send_email import SendMail  # Change this if your email file has a different name
 PAGE = 2
 import os
-
+def admin_only(func):
+    @wraps(func)
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_authenticated or not request.user.is_staff:
+            return redirect("webinars")
+        return func(request, *args, **kwargs)
+    return wrapper
 # Create your views here.
+@admin_only
+@require_POST
 def delete_user(request, id):
     both()
     u = User.objects.get(id=id)
     u.delete()
     return redirect("admin_main")
 
-
+@admin_only
 def user(request):
     both()
     if request.user.is_authenticated:
@@ -48,8 +71,8 @@ def user(request):
             "total_pages": paginator.num_pages,
         })
     return render(request, "admin_users.html", {"users": User.objects.all()})
-
-
+@require_POST
+@admin_only
 def edit_user(request, id):
     both()
     if request.user.is_authenticated:
@@ -80,37 +103,122 @@ def edit_user(request, id):
         pass
     user.save()
     return redirect("admin_main")
-
-
+@require_POST
+@admin_only
 def create_user(request):
-    both()
-    if request.user.is_authenticated:
-        user = User.objects.get(id=request.user.id)
-        if user.birthdate is None or user.gender is None:
-            return redirect("complete")
-    username = request.POST.get('username')
-    first_name = request.POST.get('first_name')
-    last_name = request.POST.get('last_name')
-    email = request.POST.get('email')
-    gender = request.POST.get('gender')
-    birthday = request.POST.get('birthday')
-    check = User.objects.filter(email=email).first()
-    if check:
+    if request.method != "POST":
+        return redirect("admin_main")
+
+    username = request.POST.get("username")
+    first_name = request.POST.get("first_name")
+    last_name = request.POST.get("last_name")
+    email = request.POST.get("email")
+    gender = request.POST.get("gender")
+    birthday = request.POST.get("birthday")
+
+    # Check if the email already exists
+    if User.objects.filter(email=email).exists():
         messages.error(request, "The email already exists.")
         return redirect("admin_main")
-    check = User.objects.filter(username=username).first()
-    if check:
+
+    # Check if the username already exists
+    if User.objects.filter(username=username).exists():
         messages.error(request, "The username already exists.")
         return redirect("admin_main")
-    if request.POST.get("is_staff") == "1":
-        User.objects.create_user(username=username, password="123", first_name=first_name, last_name=last_name,
-                                 email=email, birthdate=birthday, gender=gender, is_staff=True)
-    else:
-        User.objects.create_user(username=username, password="123", first_name=first_name, last_name=last_name,
-                                 email=email, birthdate=birthday, gender=gender)
-    return redirect("users")
 
+    # Generate a secure temporary password
+    temporary_password = secrets.token_urlsafe(32)
 
+    # Create the user
+    user = User.objects.create_user(
+        username=username,
+        password=temporary_password,
+        first_name=first_name,
+        last_name=last_name,
+        email=email,
+        birthdate=birthday,
+        gender=gender,
+        is_staff=request.POST.get("is_staff") == "1"
+    )
+
+    # Generate the password setup link
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+
+    setup_url = request.build_absolute_uri(
+        reverse("set_user_password", kwargs={
+            "uidb64": uid,
+            "token": token
+        })
+    )
+
+    # Email the link
+    subject = "Set up your account password"
+
+    body = f"""
+Hello {first_name},
+
+Your account has been created.
+
+Click the link below to choose your password:
+
+{setup_url}
+
+If you did not expect this email, you can ignore it.
+"""
+
+    success, error = SendMail.send_mail(
+        subject=subject,
+        receiver_email=email,
+        body=body
+    )
+
+    if not success:
+        user.delete()
+        messages.error(request, "Could not send the setup email: " + error)
+        return redirect("admin_main")
+
+    messages.success(request, "User created successfully. Password setup email sent.")
+    return redirect("admin_users")
+
+def set_user_password(request, uidb64, token):
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        user = User.objects.get(pk=uid)
+    except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+        user = None
+
+    # Check that the user and token are valid
+    if user is None:
+        return HttpResponse("ERROR: User could not be found.")
+
+    if not default_token_generator.check_token(user, token):
+        return HttpResponse("ERROR: Password setup token is invalid or expired.")
+
+    if request.method == "POST":
+        password = request.POST.get("password")
+        confirm_password = request.POST.get("confirm_password")
+
+        if password != confirm_password:
+            messages.error(request, "The passwords do not match.")
+            return redirect(request.path)
+
+        try:
+            validate_password(password, user)
+        except ValidationError as error:
+            for message in error.messages:
+                messages.error(request, message)
+            return redirect(request.path)
+
+        # Save the new password securely
+        user.set_password(password)
+        user.save()
+
+        messages.success(request, "Your password has been set. You can now log in.")
+        return redirect("login")
+
+    return render(request, "set_user_password.html")
+@admin_only
 def main_admin(request):
     both()
     if request.user.is_authenticated:
@@ -123,7 +231,7 @@ def main_admin(request):
                                                "total_webinars": Webinar.objects.count(),
                                                "total_users": User.objects.count()})
 
-
+@admin_only
 def webinar(request):
     both()
     if request.user.is_authenticated:
@@ -153,16 +261,16 @@ def webinar(request):
             "total_pages": paginator.num_pages,
         })
     return render(request, "admin_webinars.html", {"webinars": Webinar.objects.all()})
-
-
+@require_POST
+@admin_only
 def activate_webinar(request, id):
     both()
     webinar = Webinar.objects.get(id=id)
     webinar.type = "public"
     webinar.save()
     return redirect("admin_webinars")
-
-
+@require_POST
+@admin_only
 def deactivate_webinar(request, id):
     both()
     webinar = Webinar.objects.get(id=id)
@@ -170,6 +278,7 @@ def deactivate_webinar(request, id):
     webinar.save()
     return redirect("admin_webinars")
 
+@admin_only
 def admin_plans(request):
     both()
     if request.user.is_authenticated:
@@ -227,8 +336,8 @@ def admin_plans(request):
             "plans": current_page,
             "total_plans": Plan.objects.count(),
         })
-
-
+@require_POST
+@admin_only
 def admin_create_plan(request):
     both()
     if request.method != "POST":
@@ -242,8 +351,8 @@ def admin_create_plan(request):
                 benefit=request.POST.get("benefit")
     )
     return redirect("admin_plans")
-
-
+@require_POST
+@admin_only
 def admin_update_plan(request, plan_id):
     both()
     if request.method != "POST":
@@ -254,11 +363,11 @@ def admin_update_plan(request, plan_id):
                 amount=request.POST.get("price"),
                 interval=request.POST.get("interval"),
                 api_key=os.getenv("CLIENT"),
-                benefit=request.POST.get("benefit"),plan_id=plan_id
+                benefit=request.POST.get("benefit"),id=plan_id
 )
     return redirect("admin_plans")
-
-
+@require_POST
+@admin_only
 def admin_activate_plan(request, plan_id):
     both()
     if request.method != "POST":
@@ -271,7 +380,8 @@ def admin_activate_plan(request, plan_id):
     plan.save(update_fields=["is_active", "updated_at"])
     return redirect("admin_plans")
 
-
+@require_POST
+@admin_only
 def admin_deactivate_plan(request, plan_id):
     both()
     if request.method != "POST":
@@ -285,7 +395,8 @@ def admin_deactivate_plan(request, plan_id):
     plan.save(update_fields=["is_active", "updated_at"])
     return redirect("admin_plans")
 
-
+@require_POST
+@admin_only
 def admin_delete_plan(request, plan_id):
     both()
     if request.method != "POST":
@@ -300,7 +411,8 @@ def admin_delete_plan(request, plan_id):
 
     plan.delete()
     return redirect("admin_plans")
-
+@require_POST
+@admin_only
 def admin_sub(request):
     both()
     if request.user.is_authenticated:

@@ -13,21 +13,11 @@ def home(request):
         if user.birthdate is None or user.gender is None:
             return redirect("complete")
     webinars = Webinar.objects.all()
+    print("")
     special_webinars = []
     # for i in webinars:
     #     i.delete()
-    stripe.api_key = os.getenv("CLIENT")
-    balance = stripe.Balance.retrieve(
-        stripe_account=request.user.stripe_account_id
-    )
-    print(balance)
-    for i in webinars:
-        type = Category_Webinar.objects.filter(webinar_id=i.id).first()
 
-        # cat = Type.objects.filter(id=type.category_id).first()
-        # if cat.name == 'Special':
-        #     print(i.name)
-            # special_webinars.append(i)
     return render(request, 'index.html',
                   {'webinars': webinars, 'special_webinars': special_webinars, "user": request.user})
 

@@ -17,8 +17,8 @@ class SendMail:
         """
         smtp_user = os.getenv("EMAIL")
         smtp_pass = os.getenv("EMAIL_CODE")
-        smtp_port = os.getenv("smtp_port")
-        smtp_server = os.getenv("smtp_server")
+        smtp_port = os.getenv("SMTP_PORT")
+        smtp_server = os.getenv("SMTP_SERVER")
         msg = MIMEMultipart()
         msg["From"] = smtp_user
         msg["To"] = receiver_email

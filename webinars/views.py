@@ -60,7 +60,6 @@ def webinar_detail(request, id):
         )
         host = Webinar_User.objects.filter(webinar_id=w.id,role="HOST").first()
         user = User.objects.get(id=host.user_id_id)
-        print(user.stripe_account_id)
         p = create_checkout_session_webinar(w.stripe_price_id,user.stripe_account_id)
         return redirect(p)
     webinar = Webinar.objects.get(id=id)
