@@ -67,7 +67,7 @@ AUTHENTICATION_BACKENDS = [
 ]
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     'django.contrib.sessions.middleware.SessionMiddleware',
 
     'django.middleware.common.CommonMiddleware',
@@ -122,8 +122,6 @@ import dj_database_url
 DATABASES = {
     "default": dj_database_url.config(
         default=os.environ.get("DATABASE_URL"),
-        conn_max_age=300,
-        conn_health_checks=True,
     )
 }
 
@@ -164,7 +162,7 @@ USE_TZ = True
 
 AUTH_USER_MODEL = "models.User"
 # Static files (CSS, JavaScript, Images)
-
+STATIC_ROOT = BASE_DIR / "staticfiles"
 STATIC_URL = '/static/'
 
 STATICFILES_DIRS = [
