@@ -25,7 +25,9 @@ SECRET_KEY = 'django-insecure-k5q@zm=mz)f@h@6a=912zz+rn7^h34snrv9=$&$5jzd^**%9+)
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    "webinar-39f0b3d2.easyhost.fun",
+]
 
 LOGIN_REDIRECT_URL = '/webinars/'
 # Application definition
