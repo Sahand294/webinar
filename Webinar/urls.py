@@ -7,7 +7,8 @@ from rest_framework.routers import DefaultRouter
 from webinars.views import ProfileViewSet
 
 router = DefaultRouter()
-router.register(r'profiles', ProfileViewSet, basename='profile')
+router.register(r'profiles', ProfileViewSet)
+
 urlpatterns = [
     path("api/", include(router.urls)),
     path("subscription/", include("subscription.urls")),
