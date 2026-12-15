@@ -2,6 +2,7 @@ from functools import wraps
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.http import JsonResponse
+from django.template.loader import render_to_string
 from django.shortcuts import render, redirect
 from django.urls import reverse
 from django.core.paginator import Paginator
@@ -40,7 +41,8 @@ def delete_user(request, id):
     both()
     u = User.objects.get(id=id)
     u.delete()
-    return redirect("admin_main")
+    messages.success(request, "User deleted successfully.")
+    return redirect("admin_users")
 
 @admin_only
 def user(request):
@@ -105,38 +107,33 @@ def edit_user(request, id):
         print("hi")
         rand_password = get_random_string(12)
         user.set_password(rand_password)
-        subject = "Your Account Password Has Been Updated"
+        html_message = render_to_string(
+            "password_changed.html",
+            {
+                "username": user.username,
+                "login_url": request.build_absolute_uri(
+                    reverse("login")
+                ),
+                "password": rand_password
+            }
+        )
 
-        body = f"""
-        Hello {user.first_name},
-
-        An administrator has updated the password associated with your account.
-
-        Your new temporary login password is:
-
-        Password: {rand_password}
-
-        You can now use this password to log in to your account.
-
-        For security reasons, we strongly recommend changing your password after logging in.
-
-        If you did not expect this change, please contact the administrator.
-
-        Best regards,
-        The Webinar Team
-        """
         SendMail.send_mail(
-            subject=subject,
+            subject="Your Account Password Has Been Updated",
             receiver_email=user.email,
-            body=body
+            body=(
+                f"Hello {user.username}, your Webinar password has been changed "
+                "by an administrator. If you did not expect this, contact support."
+            ),
+            html_body=html_message
         )
     user.save()
-    return redirect("admin_main")
+    return redirect("admin_users")
 @require_POST
 @admin_only
 def create_user(request):
     if request.method != "POST":
-        return redirect("admin_main")
+        return redirect("user")
 
     username = request.POST.get("username")
     first_name = request.POST.get("first_name")
@@ -148,12 +145,17 @@ def create_user(request):
     # Check if the email already exists
     if User.objects.filter(email=email).exists():
         messages.error(request, "The email already exists.")
-        return redirect("admin_main")
+        print(messages)
+        return redirect("admin_users")
+
+        # return redirect("admin_main")
 
     # Check if the username already exists
     if User.objects.filter(username=username).exists():
         messages.error(request, "The username already exists.")
-        return redirect("admin_main")
+        print(messages)
+        return redirect("admin_users")
+        # return redirect("admin_main")
 
     # Generate a secure temporary password
     temporary_password = secrets.token_urlsafe(32)
@@ -180,32 +182,43 @@ def create_user(request):
             "token": token
         })
     )
-
+    site_url = "http://127.0.0.1:8000/"
+    support_url = site_url
+    html_message = render_to_string(
+        "welcome_email.html",
+        {
+            "username": user.username,
+            "set_password_url": setup_url,
+            "support_url": support_url,
+            "site_url": site_url,
+        }
+    )
     # Email the link
     subject = "Set up your account password"
 
-    body = f"""
-Hello {first_name},
-
-Your account has been created.
-
-Click the link below to choose your password:
-
-{setup_url}
-
-If you did not expect this email, you can ignore it.
-"""
-
+#     body = f"""
+# Hello {first_name},
+#
+# Your account has been created.
+#
+# Click the link below to choose your password:
+#
+# {setup_url}
+#
+# If you did not expect this email, you can ignore it.
+# """
+    body = html_message
     success, error = SendMail.send_mail(
-        subject=subject,
-        receiver_email=email,
-        body=body
-    )
+    subject="Welcome to Webinar!",
+    receiver_email=user.email,
+    body="Welcome to Webinar! Please set your password.",
+    html_body=html_message
+)
 
     if not success:
         user.delete()
         messages.error(request, "Could not send the setup email: " + error)
-        return redirect("admin_main")
+        return redirect("admin_users")
 
     messages.success(request, "User created successfully. Password setup email sent.")
     return redirect("admin_users")

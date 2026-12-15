@@ -6,6 +6,15 @@
     <link rel="stylesheet" href="{% static 'css/admin_users.css' %}"/>
 {% endblock %}
 {% block content %}
+    {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+                <p class="{{ message.tags }}">
+                    {{ message }}
+                </p>
+            {% endfor %}
+        </div>
+    {% endif %}
     <main class="wrap section adm-page">
 
 
@@ -22,6 +31,7 @@
 
         <details class="adm-card adm-collapsible">
             <summary>+ Create new user</summary>
+
             <div class="adm-card-body">
 
                 {#           CREATE USER#}

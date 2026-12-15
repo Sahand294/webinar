@@ -1,7 +1,10 @@
 from functools import wraps
 
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.shortcuts import render, redirect
+
+
 from models.models import *
 from webinars.forms import WebinarForm
 from service.webinar_service import edit_webinar_stripe,create_webinar_stripe
@@ -21,6 +24,16 @@ class ProfileViewSet(viewsets.ModelViewSet):
         queryset = Webinar.objects.filter(id__in=w_id)
         return queryset
     serializer_class = ProfileSerializer
+
+    def perform_create(self, serializer):
+        with transaction.atomic():
+            webinar = serializer.save()
+
+            Webinar_User.objects.create(
+                user=self.request.user,
+                webinar=webinar,
+                role="HOST"
+            )
 def owner_only(func):
     @wraps(func)
     @login_required
@@ -54,6 +67,15 @@ def owner_only(func):
 #         return view_func(request, *args, **kwargs)
 #     return wrapper
 def success_webinar(request):
+    w = request.session["webinar id"]
+    w = Webinar.objects.get(id=w)
+    w.stock -= 1
+    w.save()
+    Webinar_User.objects.create(
+        user_id=User.objects.get(id=int(request.user.id)),
+        webinar_id=w,
+        role='PARTICIPANT',
+    )
     return render(request,"subscription_success.html")
 @owner_only
 def delete_webinar(request,id):
@@ -75,15 +97,10 @@ def webinar_detail(request, id):
 
     if request.method == 'POST':
         w = Webinar.objects.get(id=id)
-        w.stock -= 1
-        w.save()
-        we = Webinar_User.objects.create(
-            user_id=User.objects.get(id=int(request.user.id)),
-            webinar_id=w,
-            role='PARTICIPANT',
-        )
+
         host = Webinar_User.objects.filter(webinar_id=w.id,role="HOST").first()
         user = User.objects.get(id=host.user_id_id)
+        request.session["webinar id"] = w.id
         p = create_checkout_session_webinar(w.stripe_price_id,user.stripe_account_id)
         return redirect(p)
     webinar = Webinar.objects.get(id=id)

@@ -1,2 +1,49 @@
 /* admin_users.css — page-specific overrides */
 .adm-page { padding-top: 8px; display: flex; flex-direction: column; gap: 24px; }
+/* Django messages */
+.messages {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(350px, calc(100% - 40px));
+}
+
+.messages p {
+    padding: 15px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    margin: 0;
+    background: #172554;
+    color: #e2e8f0;
+    border: 1px solid #2563eb;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+}
+
+.messages .success {
+    background: #052e1a;
+    border-color: #16a34a;
+    color: #86efac;
+}
+
+.messages .error {
+    background: #450a0a;
+    border-color: #dc2626;
+    color: #fca5a5;
+}
+
+.messages .warning {
+    background: #422006;
+    border-color: #d97706;
+    color: #fcd34d;
+}
+
+.messages .info {
+    background: #082f49;
+    border-color: #0284c7;
+    color: #7dd3fc;
+}
