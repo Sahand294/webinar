@@ -1,7 +1,7 @@
 from models.models import Subscription,Webinar,Ticket
 from django.utils import timezone
 def check_for_subscription():
-    Subscription.objects.filter(current_period_end__lt=timezone.now(),cancel_at_period_end=True).exclude(status="Ended",cancel_at_period_end=False).update(status="Ended")
+    Subscription.objects.filter(current_period_end__lt=timezone.now(),cancel_at_period_end=True).exclude(status="Ended").update(status="Ended")
 
 def check_for_webinar():
     Webinar.objects.filter(

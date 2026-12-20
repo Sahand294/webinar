@@ -103,7 +103,7 @@ def success_webinar(request):
         total_price= w.price,
         user_id=request.user,
         webinar_id=w,
-        webinar_hosted=True
+        webinar_hosted=False
     )
     return render(request,"subscription_success.html")
 @owner_only
@@ -179,7 +179,7 @@ def edit_webinar(request, id):
         w = edit_webinar_stripe(webinar.id,name, description, hosted_at, link, image, ticket_expiration, stock, price, categories)
         return redirect('webinar_detail', w.id)
     else:
-        return redirect("webinar_detail")
+        return redirect("webinar_detail",webinar.id)
     # return render(request, 'host-edit-webinar.html',{'webinar':webinar})
 
 @login_required
