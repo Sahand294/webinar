@@ -206,7 +206,11 @@
     const stock   = parseInt(document.getElementById("wc-stock").value, 10);
     const price   = parseFloat(inPrice.value);
     const link    = document.getElementById("wc-link").value.trim();
-
+if (!imgInput.files.length) {
+    e.preventDefault();
+    errEl.textContent = "Please upload a cover image.";
+    return;
+}
     if (!title)   { e.preventDefault(); errEl.textContent = "A title is required."; inTitle.focus(); return; }
     if (!desc)    { e.preventDefault(); errEl.textContent = "Please add a description."; inDesc.focus(); return; }
     if (!expires) { e.preventDefault(); errEl.textContent = "Set a ticket expiration date."; inExpires.focus(); return; }

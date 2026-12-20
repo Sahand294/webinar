@@ -32,10 +32,11 @@ def cancel_subscription(request):
     both()
     return render(request,"subscription_cancel.html")
 def StopSubscription(request,id):
+    print(id)
     both()
     sub = Subscription.objects.get(id=id)
     plan = Plan.objects.get(id=sub.plan_id)
-    sub.end_at_next_cycle = True
+    sub.cancel_at_period_end = True
     sub.save()
     stripe.api_key = os.getenv("CLIENT")
     subscription = stripe.Subscription.modify(

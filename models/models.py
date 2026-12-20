@@ -39,9 +39,9 @@ class User(AbstractUser):
 class Webinar(models.Model):
     name = models.CharField(max_length=100)
     description = models.TextField()
-    title_image = models.ImageField(upload_to='webinar_images/', null=True)
-    hosted_at = models.DateTimeField(null=True)
-    link = models.URLField(null=True)
+    title_image = models.ImageField(upload_to='webinar_images/', null=False)
+    hosted_at = models.DateTimeField(null=False)
+    link = models.URLField(null=False)
     stripe_price_id = models.CharField(
         max_length=255,
         unique=True,null=True
@@ -50,11 +50,11 @@ class Webinar(models.Model):
         max_length=255,
         unique=True,null=True
     )
-    ticket_expiration = models.DateTimeField(null=True)
-    type = models.CharField(max_length=20, choices=[('public', 'Public'), ('private', 'Private')], null=True)
+    ticket_expiration = models.DateTimeField(null=False)
+    type = models.CharField(max_length=20, choices=[('public', 'Public'), ('private', 'Private')], null=False)
     price = models.DecimalField(max_digits=10, decimal_places=2)
     created_at = models.DateTimeField(auto_now_add=True)
-    stock = models.IntegerField(blank=True, null=True)
+    stock = models.IntegerField(blank=False, null=False)
     category = models.ManyToManyField(Category)
 
     def __str__(self):
@@ -85,7 +85,7 @@ class Ticket(models.Model):
     webinar_id = models.ForeignKey(Webinar, on_delete=models.CASCADE)
     total_price = models.DecimalField(max_digits=10, decimal_places=2)
     created_at = models.DateTimeField(auto_now_add=True)
-
+    webinar_hosted = models.BooleanField(null=True)
     class Meta:
         db_table = 'ticket'
         ordering = ['created_at']  # this creates
@@ -228,13 +228,13 @@ class Subscription(models.Model):
     )
 
     current_period_start = models.DateTimeField(
-        null=True,
-        blank=True
+        null=False,
+        blank=False
     )
 
     current_period_end = models.DateTimeField(
-        null=True,
-        blank=True
+        null=False,
+        blank=False
     )
 
     cancel_at_period_end = models.BooleanField(

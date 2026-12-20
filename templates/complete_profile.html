@@ -28,18 +28,22 @@
           <div class="success-banner" id="completeSuccess"><i></i><span>Profile updated — taking you to your account.</span></div>
 
           <div class="field-row">
+              {%  if info == 'both' or info == 'birthdate' %}
             <div class="field">
               <label for="birthday">Birthday</label>
               <input id="birthday" name="birthday" type="date" required />
             </div>
+              {% endif %}
+          {% if info == 'both' or info == 'gender' %}
             <div class="field">
               <label for="gender">Gender</label>
               <select id="gender" name="gender" required>
                 <option value="" disabled selected>Select…</option>
-                <option value="female">Female</option>
-                <option value="male">Male</option>
+                <option value="F">Female</option>
+                <option value="M">Male</option>
               </select>
             </div>
+          {% endif %}
           </div>
 
           <div class="error-text" id="completeError" aria-live="polite">
@@ -69,8 +73,8 @@
       var birthday = (d.get('birthday') || '').toString();
       var gender   = (d.get('gender')   || '').toString();
 
-      if (!birthday) { err.textContent = 'Please select your birthday.'; return; }
-      if (!gender)   { err.textContent = 'Please select your gender.'; return; }
+      {#if (!birthday) { err.textContent = 'Please select your birthday.'; return; }#}
+      {#if (!gender)   { err.textContent = 'Please select your gender.'; return; }#}
 
       ok.classList.add('show');
       this.submit();

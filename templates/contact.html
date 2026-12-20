@@ -1,0 +1,114 @@
+{% extends "index.html" %}
+{% load static %}
+
+{% block title %}Contact — Signal.live{% endblock %}
+
+{% block css %}
+    <link rel="stylesheet" href="{% static "css/contact.css" %}"/>
+{% endblock %}
+
+{% block content %}
+<section class="contact-hero">
+    <div class="orbit orbit-a"></div>
+    <div class="orbit orbit-b"></div>
+    <div class="wrap contact-head rise">
+        <div class="eyebrow"><span class="dot"></span>Contact · We answer within one business day</div>
+        <h1>Say <em>hello.</em><br/>We read <em>everything.</em></h1>
+        <p class="lead">Questions about an event, a replay pass, press, or hosting a session of your own? Send a
+            note and a real person from the Berlin studio will reply.</p>
+    </div>
+</section>
+
+<section class="wrap contact-section">
+    <div class="contact-grid">
+
+        <aside class="contact-info rise" style="animation-delay:100ms">
+            <div class="slug">/ ways to reach us</div>
+
+            <ul class="info-list">
+                <li class="card info-card">
+                    <span class="mono small signal">SUPPORT</span>
+                    <a class="info-main" href="mailto:{{ support_email }}">{{ support_email }}</a>
+                    <span class="muted small">Tickets, replays, billing.</span>
+                </li>
+                <li class="card info-card">
+                    <span class="mono small signal">STUDIO</span>
+                    <span class="info-main">Signal Broadcasting GmbH</span>
+                    <span class="muted small">Berlin, Germany · Mon–Fri, 09:00–17:00 CET</span>
+                </li>
+            </ul>
+        </aside>
+
+        <div class="card contact-card rise" style="animation-delay:200ms">
+            <div class="card-head">
+                <span class="mono small muted">NEW MESSAGE</span>
+                <span class="mono small signal">● ONLINE</span>
+            </div>
+            <h2 class="form-title">Tell us what's <em>on your mind.</em></h2>
+
+            {% if messages %}
+                <ul class="form-messages">
+                    {% for message in messages %}
+                        <li class="msg {{ message.tags }}">{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+
+            <form method="post" action="{% url "contact_us" %}" class="contact-form" novalidate>
+                {% csrf_token %}
+
+                <div class="field-row">
+                    <div class="field">
+                        <label for="id_name">Your name</label>
+                        <input id="id_name" name="name" type="text" required
+                               placeholder="Ada Lovelace" value="{{ form.name.value|default:'' }}"/>
+                        {% if form.name.errors %}<span class="field-error">{{ form.name.errors.0 }}</span>{% endif %}
+                    </div>
+                    <div class="field">
+                        <label for="id_email">Email</label>
+                        <input id="id_email" name="email" type="email" required
+                               placeholder="you@studio.com" value="{{ form.email.value|default:'' }}"/>
+                        {% if form.email.errors %}<span class="field-error">{{ form.email.errors.0 }}</span>{% endif %}
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="id_topic">Topic</label>
+                    <select id="id_topic" name="topic">
+                        <option value="general">General question</option>
+                        <option value="support">Tickets &amp; replays</option>
+                        <option value="hosting">Host a session</option>
+                        <option value="press">Press</option>
+                        <option value="other">Something else</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="id_message">Message</label>
+                    <textarea id="id_message" name="message" rows="6" required
+                              placeholder="What can we help with?">{{ form.message.value|default:'' }}</textarea>
+                    {% if form.message.errors %}<span class="field-error">{{ form.message.errors.0 }}</span>{% endif %}
+                </div>
+
+                <div class="form-foot">
+                    <span class="muted small">We only use your email to reply. Nothing else, ever.</span>
+                    <button type="submit" class="btn btn-primary btn-lg" id="contact-btn">
+                        Send message <span class="arrow">→</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block js %}
+    <script>
+        // prevent double submits
+        document.querySelector(".contact-form")?.addEventListener("submit", function () {
+            const btn = document.getElementById("contact-btn");
+            btn.disabled = true;
+            btn.style.opacity = ".6";
+        });
+    </script>
+{% endblock %}

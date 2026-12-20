@@ -1,6 +1,8 @@
 from functools import wraps
 from django.views.decorators.http import require_POST
 from django.contrib import messages
+from webinars.views import login_required,completion
+
 from django.http import JsonResponse
 from django.template.loader import render_to_string
 from django.shortcuts import render, redirect
@@ -45,12 +47,10 @@ def delete_user(request, id):
     return redirect("admin_users")
 
 @admin_only
+@completion
 def user(request):
     both()
-    if request.user.is_authenticated:
-        user = User.objects.get(id=request.user.id)
-        if user.birthdate is None or user.gender is None:
-            return redirect("complete")
+
     if request.GET.get("load_js") == "1":
         qs = User.objects.order_by("id")
         page = request.GET.get("page", 1)
@@ -77,12 +77,10 @@ def user(request):
     return render(request, "admin_users.html", {"users": User.objects.all()})
 @require_POST
 @admin_only
+
+@completion
 def edit_user(request, id):
     both()
-    if request.user.is_authenticated:
-        user = User.objects.get(id=request.user.id)
-        if user.birthdate is None or user.gender is None:
-            return redirect("complete")
     user = User.objects.get(id=id)
     username = request.POST.get('username')
     first_name = request.POST.get('first_name')
@@ -261,12 +259,9 @@ def set_user_password(request, uidb64, token):
 
     return render(request, "set_user_password.html")
 @admin_only
+@completion
 def main_admin(request):
     both()
-    if request.user.is_authenticated:
-        user = User.objects.get(id=request.user.id)
-        if user.birthdate is None or user.gender is None:
-            return redirect("complete")
     return render(request, "admin_home.html", {"users": User.objects.all(), "webinars": Webinar.objects.all(),
                                                "subscriptions": Subscription.objects.all(),
                                                "webinar_users": Webinar_User.objects.all(),
@@ -274,12 +269,9 @@ def main_admin(request):
                                                "total_users": User.objects.count()})
 
 @admin_only
+@completion
 def webinar(request):
     both()
-    if request.user.is_authenticated:
-        user = User.objects.get(id=request.user.id)
-        if user.birthdate is None or user.gender is None:
-            return redirect("complete")
     if request.GET.get("load_js") == "1":
         qs = Webinar.objects.order_by("name")
         page = request.GET.get("page", 1)
@@ -321,12 +313,9 @@ def deactivate_webinar(request, id):
     return redirect("admin_webinars")
 
 @admin_only
+@completion
 def admin_plans(request):
     both()
-    if request.user.is_authenticated:
-        user = User.objects.get(id=request.user.id)
-        if user.birthdate is None or user.gender is None:
-            return redirect("complete")
 
     load_js = request.GET.get("load_js", 0)
     page = request.GET.get("page", 1)
@@ -405,7 +394,7 @@ def admin_update_plan(request, plan_id):
                 amount=request.POST.get("price"),
                 interval=request.POST.get("interval"),
                 api_key=os.getenv("CLIENT"),
-                benefit=request.POST.get("benefit"),id=plan_id
+                benefit=request.POST.get("benefit"),plan_id=plan_id
 )
     return redirect("admin_plans")
 @require_POST
@@ -455,13 +444,11 @@ def admin_delete_plan(request, plan_id):
     return redirect("admin_plans")
 @require_POST
 @admin_only
+@login_required
+@completion
 def admin_sub(request):
     both()
-    if request.user.is_authenticated:
-        user = User.objects.get(id=request.user.id)
 
-        if user.birthdate is None or user.gender is None:
-            return redirect("complete")
 
     load_js = request.GET.get("load_js", 0)
     page = request.GET.get("page", 1)

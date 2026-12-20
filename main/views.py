@@ -1,17 +1,17 @@
 import os
 import stripe
+from webinars.views import login_required,completion
+
 from django.contrib.auth import authenticate
 from django.shortcuts import render, redirect
 from models.models import *
 from check_for_deleted import both
-
+from custom_admin.send_email import SendMail
 # Create your views here.
+@completion
 def home(request):
     both()
-    if request.user.is_authenticated:
-        user = User.objects.get(id=request.user.id)
-        if user.birthdate is None or user.gender is None:
-            return redirect("complete")
+
     webinars = Webinar.objects.all()
     print("")
     special_webinars = []
@@ -22,22 +22,35 @@ def home(request):
                   {'webinars': webinars, 'special_webinars': special_webinars, "user": request.user})
 
 
+@completion
 def contact(request):
     both()
-    if request.user.is_authenticated:
-        user = User.objects.get(id=request.user.id)
-        if user.birthdate is None or user.gender is None:
-            return redirect("complete")
-    return render(request, 'contact-us.html')
+
+    if request.method == "POST":
+        name = request.POST.get("name")
+        email = request.POST.get("email")
+        subject = request.POST.get("topic")
+        message = request.POST.get("message")
+
+        # Compose the email
+        email_subject = f"Contact Form Submission: {subject}"
+        email_body = f"Name: {name}\nEmail: {email}\n\nMessage:\n{message}"
+
+        # Send the email
+        success, response_message = SendMail.send_mail(
+            subject=email_subject,
+            receiver_email=os.getenv("SUPPORT_EMAIL"),
+            body=email_body,
+            reply_to=email
+        )
+
+        if success:
+            return render(request, 'contact.html', {'success_message': 'Your message has been sent successfully!'})
+        else:
+            return render(request, 'contact.html', {'error_message': f'Failed to send message: {response_message}'})
+    return render(request, 'contact.html',{"support_email": os.getenv("SUPPORT_EMAIL")})
 
 
-def about_us(request):
-    both()
-    if request.user.is_authenticated:
-        user = User.objects.get(id=request.user.id)
-        if user.birthdate is None or user.gender is None:
-            return redirect("complete")
-    return render(request, 'about-us.html')
 
 
 from django.core.paginator import Paginator
@@ -46,13 +59,10 @@ from django.http import JsonResponse
 # views.py
 
 
+@completion
 def get_webinar_by_js(request):
     both()
-    if request.user.is_authenticated:
-        user = User.objects.get(id=request.user.id)
 
-        if user.birthdate is None or user.gender is None:
-            return redirect("complete")
     load_js = request.GET.get("load_js", 0)
 
     #
@@ -66,7 +76,7 @@ def get_webinar_by_js(request):
     # for i in webinars:
     #     i.delete()
     if name_get_webinar:
-        webinars = webinars.filter(name__startswith=name_get_webinar)
+        webinars = webinars.filter(name__icontains=name_get_webinar)
 
     if cats and "All" not in cats:
         for i in cats:

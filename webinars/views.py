@@ -1,6 +1,6 @@
 from functools import wraps
 
-from django.contrib.auth.decorators import login_required
+# from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import render, redirect
 
@@ -34,6 +34,29 @@ class ProfileViewSet(viewsets.ModelViewSet):
                 webinar=webinar,
                 role="HOST"
             )
+def completion(func):
+    @wraps(func)
+    def wrapper(request,*args,**kwargs):
+        if request.user.is_authenticated:
+            if request.user.gender is None and request.user.birthdate is None:
+                request.session['missing info'] = 'both'
+                return redirect('complete')
+            elif request.user.gender is None:
+                request.session['missing info'] = 'gender'
+                return redirect('complete')
+            elif request.user.birthdate is None:
+                request.session['missing info'] = 'birthdate'
+                return redirect('complete')
+        return func(request,*args,**kwargs)
+    return wrapper
+def login_required(func):
+    @wraps(func)
+    def wrapper(request,*args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect('login')
+        return func(request, *args, **kwargs)
+
+    return wrapper
 def owner_only(func):
     @wraps(func)
     @login_required
@@ -76,6 +99,12 @@ def success_webinar(request):
         webinar_id=w,
         role='PARTICIPANT',
     )
+    Ticket.objects.create(
+        total_price= w.price,
+        user_id=request.user,
+        webinar_id=w,
+        webinar_hosted=True
+    )
     return render(request,"subscription_success.html")
 @owner_only
 def delete_webinar(request,id):
@@ -88,12 +117,10 @@ def delete_webinar(request,id):
     )
     webinar.delete()
     return redirect("webinars")
+@login_required
+@completion
 def webinar_detail(request, id):
     both()
-    if request.user.is_authenticated:
-        user = User.objects.get(id=request.user.id)
-        if user.birthdate is None or user.gender is None:
-            return redirect("complete")
 
     if request.method == 'POST':
         w = Webinar.objects.get(id=id)
@@ -129,12 +156,11 @@ def webinar_detail(request, id):
         return render(request, 'webinar.html', {'w': webinar,"user":request.user,"categories":list(Category.objects.all()),
                                                 "selected_category":category,"host":host_name})
 @owner_only
+@login_required
+@completion
 def edit_webinar(request, id):
     both()
-    if request.user.is_authenticated:
-        user = User.objects.get(id=request.user.id)
-        if user.birthdate is None or user.gender is None:
-            return redirect("complete")
+
     webinar = Webinar.objects.get(id=id)
     if request.method == 'POST':
         name = request.POST.get('title')
@@ -152,17 +178,14 @@ def edit_webinar(request, id):
         categories = request.POST.get("category", "")
         w = edit_webinar_stripe(webinar.id,name, description, hosted_at, link, image, ticket_expiration, stock, price, categories)
         return redirect('webinar_detail', w.id)
+    else:
+        return redirect("webinar_detail")
     # return render(request, 'host-edit-webinar.html',{'webinar':webinar})
 
 @login_required
+@completion
 def add_webinar(request):
     both()
-    if request.user.is_authenticated:
-        user = User.objects.get(id=request.user.id)
-        if user.birthdate is None or user.gender is None:
-            return redirect("complete")
-    else:
-        return redirect("home")
     if request.method == 'POST':
         form = WebinarForm(request.POST, request.FILES)
         name = request.POST.get('name')

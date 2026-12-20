@@ -3,7 +3,8 @@ from django.contrib.sessions.models import Session
 from django.shortcuts import render, redirect
 from check_for_deleted import both
 from models.models import *
-
+from webinars.views import login_required,completion
+from django.db.models import Sum
 
 # Create your views here.
 
@@ -32,12 +33,17 @@ def complete(request):
     if request.method == 'POST':
         gender = request.POST.get('gender')
         birthday = request.POST.get('birthday')
+
         user = User.objects.get(id=request.user.id)
-        user.birthdate = birthday
-        user.gender = gender
+        if birthday:
+            user.birthdate = birthday
+        if gender:
+            user.gender = gender
         user.save()
         return redirect('home')
-    return render(request, 'complete_profile.html')
+    info = request.session['missing info']
+    del request.session
+    return render(request, 'complete_profile.html',{'info':info})
 def Login(request):
     both()
     if request.method == 'POST':
@@ -56,71 +62,86 @@ def Logout(request):
     both()
     logout(request)
     return redirect('home')
+@login_required
+@completion
 def Account(request):
     both()
-    if request.user.is_authenticated:
-        user = User.objects.get(id=request.user.id)
-        if user.birthdate is None or user.gender is None:
-            return redirect("complete")
-    if request.method == 'POST':
-        user = User.objects.get(id=request.user.id)
-        username = request.POST.get('username')
-        first_name = request.POST.get('firstname')
-        last_name = request.POST.get('lastname')
-        password = request.POST.get('password')
-        email = request.POST.get('email')
-        gender = request.POST.get('gender')
-        birthday = request.POST.get('birthday')
-        if  username:
-            user.username = username
-        if  first_name:
-            user.first_name = first_name
-        if  last_name:
-            user.last_name = last_name
-        if  email:
-            user.email = email
-        if  gender:
-            user.gender = gender
-        if  birthday:
-            user.birthdate = birthday
-        if password:
-            user.set_password(password)
-        user.save()
-        return redirect('account')
-    if not request.user.is_authenticated:
-        return redirect('login')
     user = User.objects.get(id=request.user.id)
 
-    your_webinars = []
-    others_webinars = []
-    for webinar in Webinar_User.objects.filter(user_id=user.id).all():
-
-        i = Webinar.objects.get(id=webinar.webinar_id_id)
-        if not i:
-            pass
-
-        if webinar.role == Role_webinar.HOST.value:
-            your_webinars.append(i)
+    if request.method == 'POST':
+        # template field names: firstname, lastname, new_password (not "password")
+        if request.POST.get('username'):
+            user.username = request.POST['username']
+        if request.POST.get('firstname'):
+            user.first_name = request.POST['firstname']
+        if request.POST.get('lastname'):
+            user.last_name = request.POST['lastname']
+        if request.POST.get('email'):
+            user.email = request.POST['email']
+        if request.POST.get('gender'):
+            user.gender = request.POST['gender']
+        if request.POST.get('birthday'):
+            user.birthdate = request.POST['birthday']
+        if request.POST.get('new_password'):
+            user.set_password(request.POST['new_password'])
+        user.save()
+        return redirect('account')
+    your_webinars, others_webinars = [], []
+    memberships = Webinar_User.objects.filter(user_id=user.id).select_related('webinar_id')
+    for m in memberships:
+        w = m.webinar_id
+        if m.role == Role_webinar.HOST.value:
+            your_webinars.append(w)
         else:
-            others_webinars.append(i)
+            others_webinars.append(w)
 
-    active_subscription = True
-    sub = 0
-    subs = Subscription.objects.filter(user_id=request.user.id).all()
-    for i in subs:
-        if i.status == "working":
-            sub = i
-    if sub == 0:
-        active_subscription = False
-        return render(request, 'account.html', {'user': user, 'hosted': your_webinars,
-                                                'joined': others_webinars,
-                                                "has_active_subscription": active_subscription})
-    else:
-        plan = Plan.objects.get(id=sub.plan_id)
-        webinars_left = 10
-        return render(request, 'account.html',{'user':user,'hosted':your_webinars,
-                                           "webinars_left":webinars_left,
-                                           'joined':others_webinars,"has_active_subscription":active_subscription,"active_subscription":plan,"subscription":sub})
+    # ---- ticket history ----
+    tickets = (Ticket.objects.filter(user_id=user)
+               .select_related('webinar_id')
+               .order_by('-created_at'))
+
+    payment_history = [{
+        'type': 'ticket',
+        'description': t.webinar_id.name,
+        'date': t.created_at,
+        'amount': t.total_price,
+        'webinar_id': t.webinar_id_id,  # raw id for {% url %}
+        'hosted': bool(t.webinar_hosted),  # None/False -> not hosted yet
+    } for t in tickets]
+
+    total_ticket_spend = tickets.aggregate(s=Sum('total_price'))['s'] or 0
+    total_subscription_spend = 0  # fill in from your Subscription/payment model
+
+    context = {
+        'user': user,
+        'hosted': your_webinars,
+        'joined': others_webinars,
+        'payment_history': payment_history,
+        'total_ticket_spend': total_ticket_spend,
+        'total_subscription_spend': total_subscription_spend,
+        'total_spend': total_ticket_spend + total_subscription_spend,
+        'has_active_subscription': False,
+    }
+
+    sub = Subscription.objects.filter(user_id=request.user.id, status="working").first()
+    if sub:
+        if sub.cancel_at_period_end:
+            renew = False
+            renew_message = f"Subscription wil fully end at {sub.current_period_end.strftime("%B %d, %Y, %I:%M %p")}"
+        else:
+            renew = True
+            renew_message = f"Renewing at {sub.current_period_end.strftime("%B %d, %Y, %I:%M %p")}"
+        context.update({
+            'renew':renew,
+            'renew_message':renew_message,
+            'has_active_subscription': True,
+            'active_subscription': Plan.objects.get(id=sub.plan_id),
+            'subscription': sub,
+            'webinars_left': 10,
+            'webinars_remaining': 10,  # template's pluralize uses this name
+        })
+
+    return render(request, 'account.html', context)
 def delete_account(request):
     both()
     user = User.objects.get(id=request.user.id)
