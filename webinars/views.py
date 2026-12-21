@@ -1,8 +1,11 @@
+from rest_framework.exceptions import ValidationError
 from functools import wraps
 
+from django.contrib import messages
 # from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import render, redirect
+from django.utils import timezone
 
 
 from models.models import *
@@ -16,6 +19,8 @@ from .stripe_webinar import create_checkout_session_webinar
 import stripe
 from rest_framework.permissions import IsAuthenticated
 import os
+from rest_framework.exceptions import APIException
+from django.views.decorators.http import require_POST
 class ProfileViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
     def get_queryset(self):
@@ -24,16 +29,47 @@ class ProfileViewSet(viewsets.ModelViewSet):
         queryset = Webinar.objects.filter(id__in=w_id)
         return queryset
     serializer_class = ProfileSerializer
+    def perform_destroy(self,instance):
+        w = instance
+        stripe.api_key = os.getenv("CLIENT")
+        if Ticket.objects.filter(webinar_id=instance).exists() and instance.hosted_at > timezone.now():
+            raise ValidationError("Cannot delete a webinar with tickets before it is hosted.")
+        try:
+            stripe.Product.modify(
+                w.stripe_product_id,
+                active=False
+            )
+        except stripe.StripeError:
+            raise APIException("could not delete webinar please try again")
+        w.delete()
+    def perform_update(self, serializer):
+        with transaction.atomic():
+            data = serializer.validated_data
+            categories = ",".join(
+                str(category.pk) for category in data.get("category", serializer.instance.category.all()
+            ))
+            try:
+                webinar = edit_webinar_stripe(serializer.instance.id,data.get("name", serializer.instance.name),data.get("description", serializer.instance.description),
+                                              data.get("hosted_at", serializer.instance.hosted_at),data.get("link", serializer.instance.link),
+                data.get("title_image", serializer.instance.title_image),data.get("ticket_expiration", serializer.instance.ticket_expiration),data.get("stock", serializer.instance.stock),data.get("price", serializer.instance.price),categories)
+            except stripe.StripeError:
+                raise APIException("Your webinar couldn't be updated please try again")
 
+            serializer.instance = webinar
     def perform_create(self, serializer):
         with transaction.atomic():
-            webinar = serializer.save()
-
-            Webinar_User.objects.create(
-                user=self.request.user,
-                webinar=webinar,
-                role="HOST"
+            data = serializer.validated_data
+            categories = ",".join(
+                str(category.pk) for category in data["category"]
             )
+            try:
+                webinar = create_webinar_stripe(self.request,data["name"],data["description"],data["hosted_at"],data["link"],
+                data["title_image"],data["ticket_expiration"],data["stock"],data["price"],categories)
+            except stripe.StripeError:
+                raise APIException("Your webinar couldn't be created please try again")
+
+            serializer.instance = webinar
+
 def completion(func):
     @wraps(func)
     def wrapper(request,*args,**kwargs):
@@ -107,14 +143,22 @@ def success_webinar(request):
     )
     return render(request,"subscription_success.html")
 @owner_only
+@require_POST
 def delete_webinar(request,id):
     both()
     stripe.api_key = os.getenv("CLIENT")
     webinar = Webinar.objects.get(id=id)
-    stripe.Product.modify(
-        webinar.stripe_product_id,
-        active=False
-    )
+    if Ticket.objects.filter(webinar_id=webinar).exists() and webinar.hosted_at > timezone.now():
+        messages.error(request, "Cannot delete a webinar with tickets before it is hosted.")
+        return redirect("webinar_detail", id)
+    try:
+        stripe.Product.modify(
+            webinar.stripe_product_id,
+            active=False
+        )
+    except stripe.StripeError:
+        messages.error(request,"we ran into an error while trying to delete your webinar please try again")
+        return redirect("webinar_detail",id)
     webinar.delete()
     return redirect("webinars")
 @login_required
@@ -188,19 +232,20 @@ def add_webinar(request):
     both()
     if request.method == 'POST':
         form = WebinarForm(request.POST, request.FILES)
-        name = request.POST.get('name')
-        description = request.POST.get('description')
-        image = request.FILES['title_image']
-        hosted_at = request.POST.get('hosted_at')
-        link = request.POST.get('link')
-        ticket_expiration = request.POST.get('ticket_expiration')
+        if form.is_valid():
+            name = form.cleaned_data['name']
+            description = form.cleaned_data['description']
+            image = form.cleaned_data['title_image']
+            hosted_at = form.cleaned_data['hosted_at']
+            link = form.cleaned_data['link']
+            ticket_expiration = form.cleaned_data['ticket_expiration']
 
-        price = request.POST.get('price')
-        stock = request.POST.get('stock')
-        categories = request.POST.get("category", "")
+            price = form.cleaned_data['price']
+            stock = form.cleaned_data['stock']
+            categories = form.cleaned_data['category']
 
-        w = create_webinar_stripe(request,name,description,hosted_at,link,image,ticket_expiration,stock,price,categories)
+            w = create_webinar_stripe(request,name,description,hosted_at,link,image,ticket_expiration,stock,price,categories)
 
-        return redirect('webinar_detail', w.id)
+            return redirect('webinar_detail', w.id)
     users = User.objects.exclude(id=int(request.user.id))
     return render(request, 'webinar_create.html',{'users':users,"categories":list(Category.objects.all())})

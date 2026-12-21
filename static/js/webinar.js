@@ -187,5 +187,21 @@
       if (e.key === "Escape" && modal.classList.contains("open")) closeModal();
     });
   }
+document.addEventListener("DOMContentLoaded", () => {
+    const messages = document.querySelectorAll(".messages p");
+
+    messages.forEach(message => {
+        setTimeout(() => {
+            message.style.transition = "opacity 0.4s ease, transform 0.4s ease";
+            message.style.opacity = "0";
+            message.style.transform = "translateX(30px)";
+
+            setTimeout(() => {
+                message.remove();
+            }, 400);
+
+        }, 10000);
+    });
+});
 
 })();

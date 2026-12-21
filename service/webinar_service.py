@@ -78,36 +78,54 @@ def edit_webinar_stripe(id,name, description, hosted_at, link, image, ticket_exp
     stripe.api_key = os.getenv("CLIENT")
     webinar = Webinar.objects.get(id=id)
     price = float(amount)
+    new_price = None
     try:
 
         with transaction.atomic():
-            stripe_product = stripe.Product.modify(id=webinar.stripe_product_id, name=name, description=description)
-            new_price = stripe.Price.create(
-                product=stripe_product.id,
-                unit_amount=int(Decimal(amount) * 100),
-                currency="usd",
-                metadata={
-                    "created_from": "price_update"
-                }
-            )
-            old_price = stripe.Price.modify(
-                webinar.stripe_price_id,
-                active=False
-            )
-            webinar.name = name
-            webinar.description = description
-            webinar.title_image = image
-            webinar.hosted_at = hosted_at
-            webinar.link = link
-            webinar.stripe_price_id = new_price.id
-            webinar.ticket_expiration = ticket_expiration
-            webinar.price = price
-            webinar.stock = stock
-            webinar.category.clear()
-            category_list = [int(c) for c in categories.split(",") if c.strip()]
-            for i in category_list:
-                cat = Category.objects.get(id=i)
-                webinar.category.add(cat)
+            sname = webinar.name
+            sdes = webinar.description
+            if name and name != webinar.name:
+                sname = name
+            if description and description != webinar.description:
+                sdes = description
+            stripe_product = stripe.Product.modify(id=webinar.stripe_product_id, name=sname, description=sdes)
+            if amount and amount != webinar.price:
+                new_price = stripe.Price.create(
+                    product=stripe_product.id,
+                    unit_amount=int(Decimal(amount) * 100),
+                    currency="usd",
+                    metadata={
+                        "created_from": "price_update"
+                    }
+                )
+                old_price = stripe.Price.modify(
+                    webinar.stripe_price_id,
+                    active=False
+                )
+            if name and name != webinar.name:
+                webinar.name = name
+            if description and description != webinar.description:
+                webinar.description = description
+            if image and image != webinar.title_image:
+                webinar.title_image = image
+            if hosted_at and hosted_at != webinar.hosted_at:
+                webinar.hosted_at = hosted_at
+            if link and link != webinar.link:
+                webinar.link = link
+            if new_price:
+                webinar.stripe_price_id = new_price.id
+            if ticket_expiration and ticket_expiration != webinar.ticket_expiration:
+                webinar.ticket_expiration = ticket_expiration
+            if price and price != webinar.price:
+                webinar.price = price
+            if stock and stock != webinar.stock:
+                webinar.stock = stock
+            if categories and categories != webinar.category:
+                webinar.category.clear()
+                category_list = [int(c) for c in categories.split(",") if c.strip()]
+                for i in category_list:
+                    cat = Category.objects.get(id=i)
+                    webinar.category.add(cat)
             webinar.save()
             # return render(request, 'host-edit-webinar.html',{'webinar':webinar})
         return webinar
@@ -117,15 +135,6 @@ def edit_webinar_stripe(id,name, description, hosted_at, link, image, ticket_exp
             try:
                 stripe.Price.modify(
                     stripe_price.id,
-                    active=False
-                )
-            except:
-                pass
-
-        if stripe_product:
-            try:
-                stripe.Product.modify(
-                    stripe_product.id,
                     active=False
                 )
             except:

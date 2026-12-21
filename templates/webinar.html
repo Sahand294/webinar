@@ -4,8 +4,17 @@
     <link rel="stylesheet" href="{% static 'css/webinar.css' %}"/>
 {% endblock %}
 {% block content %}
-    <main class="wrap section" style="padding-top:48px">
 
+    <main class="wrap section" style="padding-top:48px">
+        {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                    <p class="{{ message.tags }}">
+                        {{ message }}
+                    </p>
+                {% endfor %}
+            </div>
+        {% endif %}
         {% if not w %}
             <div class="empty">
                 <h3>Webinar not found.</h3>
@@ -23,17 +32,20 @@
                 {% csrf_token %}
                 <div class="wd-form-head">
                     <h2 class="wd-title" style="font-size:clamp(28px,3.6vw,40px)">Edit webinar</h2>
-                    <p class="wd-lead" style="font-size:14px">Changes are saved immediately and visible to all participants.</p>
+                    <p class="wd-lead" style="font-size:14px">Changes are saved immediately and visible to all
+                        participants.</p>
                 </div>
 
                 <div class="field">
                     <label for="f-title">Title</label>
-                    <input id="f-title" name="title" type="text" value="{{ w.title }}" required placeholder="Your webinar title…"/>
+                    <input id="f-title" name="title" type="text" value="{{ w.title }}" required
+                           placeholder="Your webinar title…"/>
                 </div>
 
                 <div class="field">
                     <label for="f-desc">Description</label>
-                    <textarea id="f-desc" name="description" required placeholder="What will attendees learn?">{{ w.description }}</textarea>
+                    <textarea id="f-desc" name="description" required
+                              placeholder="What will attendees learn?">{{ w.description }}</textarea>
                 </div>
 
                 <!-- CATEGORY MULTI-SELECT (edit page) -->
@@ -52,14 +64,14 @@
                             {% for item in categories %}
                                 <label class="cat-option">
                                     <input type="checkbox" value="{{ item.id }}" data-name="{{ item.name }}"
-                                        {% if item.id|stringformat:'s' in selected_category %}checked{% endif %} />
+                                           {% if item.id|stringformat:'s' in selected_category %}checked{% endif %}/>
                                     <span class="cat-option-check"></span>
                                     <span class="cat-option-label">{{ item.name }}</span>
                                 </label>
                             {% endfor %}
                         </div>
                     </div>
-                    <input type="hidden" id="f-category" name="category" value="{{ selected_category|join:',' }}" />
+                    <input type="hidden" id="f-category" name="category" value="{{ selected_category|join:',' }}"/>
                     <span class="field-hint">Pick one or more.</span>
                 </div>
 
@@ -68,10 +80,12 @@
                     <label for="f-image">Cover image</label>
 
                     <div class="wc-image-drop" id="f-image-drop">
-                        <input id="f-image" name="title_image" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+                        <input id="f-image" name="title_image" type="file" accept="image/png,image/jpeg,image/webp"
+                               hidden/>
 
                         <div class="wc-image-empty" id="f-image-empty" {% if w.title_image.url %}hidden{% endif %}>
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 stroke-width="1.6">
                                 <rect x="3" y="5" width="18" height="14" rx="2"/>
                                 <circle cx="9" cy="10.5" r="1.6"/>
                                 <path d="m21 16-5.2-5.2a2 2 0 0 0-2.8 0L4 19"/>
@@ -81,8 +95,10 @@
                         </div>
 
                         <div class="wc-image-preview" id="f-image-preview" {% if not w.image %}hidden{% endif %}>
-                            <img id="f-image-preview-img" alt="Cover image preview" src="{{ w.image|default:'' }}" />
-                            <button type="button" class="wc-image-remove" id="f-image-remove" aria-label="Remove image">×</button>
+                            <img id="f-image-preview-img" alt="Cover image preview" src="{{ w.image|default:'' }}"/>
+                            <button type="button" class="wc-image-remove" id="f-image-remove" aria-label="Remove image">
+                                ×
+                            </button>
                         </div>
                     </div>
                     <span class="field-hint">Shown at the top of your webinar. Leave unchanged to keep the current image.</span>
@@ -91,7 +107,8 @@
                 <div class="field-row">
                     <div class="field">
                         <label for="f-expires">Ticket expiration</label>
-                        <input id="f-expires" name="ticket_expiration" type="datetime-local" value="{{ w.ticket_expiration|date:'Y-m-d\TH:i' }}"/>
+                        <input id="f-expires" name="ticket_expiration" type="datetime-local"
+                               value="{{ w.ticket_expiration|date:'Y-m-d\TH:i' }}"/>
                     </div>
                     <div class="field">
                         <label for="f-stock">Tickets available</label>
@@ -102,7 +119,8 @@
                 <div class="field-row">
                     <div class="field">
                         <label for="f-price">Price ($)</label>
-                        <input id="f-price" name="price" type="number" min="0" step="0.01" value="{{ w.price }}" placeholder="0 for free"/>
+                        <input id="f-price" name="price" type="number" min="0" step="0.01" value="{{ w.price }}"
+                               placeholder="0 for free"/>
                     </div>
                     <div class="field">
                         <label for="f-link">Hidden join link</label>
@@ -124,13 +142,15 @@
                 <figure class="wd-media">
                     <span class="badge"><i></i>Live webinar</span>
 
-                    <img src="{% if w.title_image %}{{ w.title_image.url }}{% else %}#{% endif %}" alt="{{ w.name }}" loading="eager"/>
+                    <img src="{% if w.title_image %}{{ w.title_image.url }}{% else %}#{% endif %}" alt="{{ w.name }}"
+                         loading="eager"/>
                 </figure>
 
                 <article class="wd-card">
                     <header class="wd-head">
                         {% if role == "HOST" %}
-                            <span class="tag wd-host-tag" style="background:color-mix(in oklab,var(--primary) 28%,transparent)">You host this</span>
+                            <span class="tag wd-host-tag"
+                                  style="background:color-mix(in oklab,var(--primary) 28%,transparent)">You host this</span>
                         {% else %}
                             <span class="tag wd-host-tag">Upcoming session</span>
                         {% endif %}
@@ -139,30 +159,46 @@
                     </header>
 
                     <dl class="wd-rows">
-                        <div class="wd-row"><dt>Host</dt><dd>{{ host }}</dd></div>
+                        <div class="wd-row">
+                            <dt>Host</dt>
+                            <dd>{{ host }}</dd>
+                        </div>
                         <div class="wd-row">
                             <dt>Expires</dt>
-                            <dd><time class="mono" datetime="{{ w.ticket_expiration|date:'c' }}">{{ w.ticket_expiration|date:"D j M, H:i" }}</time></dd>
+                            <dd>
+                                <time class="mono"
+                                      datetime="{{ w.ticket_expiration|date:'c' }}">{{ w.ticket_expiration|date:"D j M, H:i" }}</time>
+                            </dd>
                         </div>
                         <div class="wd-row">
                             <dt>Hosted at</dt>
-                            <dd><time class="mono" datetime="{{ w.hosted_at|date:'c' }}">{{ w.hosted_at|date:"D j M, H:i" }}</time></dd>
+                            <dd>
+                                <time class="mono"
+                                      datetime="{{ w.hosted_at|date:'c' }}">{{ w.hosted_at|date:"D j M, H:i" }}</time>
+                            </dd>
                         </div>
-                        <div class="wd-row"><dt>Seats left</dt><dd><span class="seats-num">{{ w.stock }}</span></dd></div>
+                        <div class="wd-row">
+                            <dt>Seats left</dt>
+                            <dd><span class="seats-num">{{ w.stock }}</span></dd>
+                        </div>
                         <div class="wd-row">
                             <dt>Price</dt>
-                            <dd>{% if w.price == 0 %}<span class="price-free">Free</span>{% else %}${{ w.price }}{% endif %}</dd>
+                            <dd>{% if w.price == 0 %}<span class="price-free">Free</span>{% else %}$
+                                {{ w.price }}{% endif %}</dd>
                         </div>
                         <div class="wd-row">
                             <dt>Join link</dt>
                             <dd>
                                 {% if role == "HOST" or role == "PARTICIPANT" %}
                                     <div class="wd-join">
-                                        <a href="{{ w.link }}" target="_blank" rel="noopener">{{ w.link|default:"(no link set)" }}</a>
+                                        <a href="{{ w.link }}" target="_blank"
+                                           rel="noopener">{{ w.link|default:"(no link set)" }}</a>
                                         <button class="wd-copy" id="copy-btn" type="button">Copy</button>
                                     </div>
                                 {% else %}
-                                    <div class="wd-join locked" aria-live="polite">🔒 Reserve a seat to reveal the join link</div>
+                                    <div class="wd-join locked" aria-live="polite">🔒 Reserve a seat to reveal the join
+                                        link
+                                    </div>
                                 {% endif %}
                             </dd>
                         </div>
@@ -170,7 +206,8 @@
 
                     <div class="wd-actions">
                         {% if role == "HOST" %}
-                            <form method="post" action="{% url 'delete_webinar' w.id %}" style="display:inline" id="delete-form">
+                            <form method="post" action="{% url 'delete_webinar' w.id %}" style="display:inline"
+                                  id="delete-form">
                                 {% csrf_token %}
                                 <button type="submit" class="btn btn-ghost btn-danger" id="delete-btn">Delete</button>
                             </form>
@@ -204,7 +241,7 @@
                         <ul class="wd-participants-list">
                             {% for p in participants %}
                                 <li class="wd-participant-row">
-<!--                                    <span class="wd-participant-avatar">{{ p }}</span>-->
+                                    <!--                                    <span class="wd-participant-avatar">{{ p }}</span>-->
                                     <span class="wd-participant-name">{{ p }}</span>
                                 </li>
                             {% endfor %}
@@ -221,7 +258,9 @@
     {# ---------- EDIT WEBINAR MODAL ---------- #}
     {% if user.is_authenticated %}
         {% if role == "HOST" %}
-            <button class="fab" id="fab-create" aria-label="Edit webinar" style="font-size:20px" title="Edit webinar">Edit</button>
+            <button class="fab" id="fab-create" aria-label="Edit webinar" style="font-size:20px" title="Edit webinar">
+                Edit
+            </button>
 
             <div class="modal-overlay" id="create-modal" aria-modal="true" role="dialog"
                  aria-labelledby="modal-title"
@@ -232,7 +271,8 @@
                         <button class="modal-close" id="modal-close" aria-label="Close">✕</button>
                     </div>
 
-                    <form class="modal-form" method="post" action="{% url 'edit_webinar' w.id %}" enctype="multipart/form-data">
+                    <form class="modal-form" method="post" action="{% url 'edit_webinar' w.id %}"
+                          enctype="multipart/form-data">
                         {% csrf_token %}
 
                         <div class="field">
@@ -261,14 +301,15 @@
                                     {% for item in categories %}
                                         <label class="cat-option">
                                             <input type="checkbox" value="{{ item.id }}" data-name="{{ item.name }}"
-                                                {% if item.id|stringformat:'s' in selected_category %}checked{% endif %} />
+                                                   {% if item.id|stringformat:'s' in selected_category %}checked{% endif %}/>
                                             <span class="cat-option-check"></span>
                                             <span class="cat-option-label">{{ item.name }}</span>
                                         </label>
                                     {% endfor %}
                                 </div>
                             </div>
-                            <input type="hidden" id="m-category" name="category" value="{{ selected_category|join:',' }}" />
+                            <input type="hidden" id="m-category" name="category"
+                                   value="{{ selected_category|join:',' }}"/>
                             <span class="field-hint">Pick one or more.</span>
                         </div>
 
@@ -277,10 +318,12 @@
                             <label for="m-image">Cover image</label>
 
                             <div class="wc-image-drop" id="m-image-drop">
-                                <input id="m-image" name="title_image" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+                                <input id="m-image" name="title_image" type="file"
+                                       accept="image/png,image/jpeg,image/webp" hidden/>
 
                                 <div class="wc-image-empty" id="m-image-empty" {% if w.image %}hidden{% endif %}>
-                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                         stroke-width="1.6">
                                         <rect x="3" y="5" width="18" height="14" rx="2"/>
                                         <circle cx="9" cy="10.5" r="1.6"/>
                                         <path d="m21 16-5.2-5.2a2 2 0 0 0-2.8 0L4 19"/>
@@ -289,9 +332,13 @@
                                     <span class="wc-image-sub">PNG, JPG or WEBP — recommended 16:7</span>
                                 </div>
 
-                                <div class="wc-image-preview" id="m-image-preview" {% if not w.image %}hidden{% endif %}>
-                                    <img id="m-image-preview-img" alt="Cover image preview" src="{{ w.image|default:'' }}" />
-                                    <button type="button" class="wc-image-remove" id="m-image-remove" aria-label="Remove image">×</button>
+                                <div class="wc-image-preview" id="m-image-preview"
+                                     {% if not w.image %}hidden{% endif %}>
+                                    <img id="m-image-preview-img" alt="Cover image preview"
+                                         src="{{ w.image|default:'' }}"/>
+                                    <button type="button" class="wc-image-remove" id="m-image-remove"
+                                            aria-label="Remove image">×
+                                    </button>
                                 </div>
                             </div>
                             <span class="field-hint">Leave unchanged to keep the current image.</span>
@@ -300,11 +347,13 @@
                         <div class="field-row">
                             <div class="field">
                                 <label for="m-expires">Ticket expiration</label>
-                                <input id="m-expires" name="ticket_expiration" type="datetime-local" value="{{ w.ticket_expiration|date:'Y-m-d\\TH:i' }}" required/>
+                                <input id="m-expires" name="ticket_expiration" type="datetime-local"
+                                       value="{{ w.ticket_expiration|date:'Y-m-d\\TH:i' }}" required/>
                             </div>
                             <div class="field">
                                 <label for="m-hosted">Hosted at</label>
-                                <input id="m-hosted" name="hosted_at" type="datetime-local" value="{{ w.hosted_at|date:'Y-m-d\\TH:i' }}" required/>
+                                <input id="m-hosted" name="hosted_at" type="datetime-local"
+                                       value="{{ w.hosted_at|date:'Y-m-d\\TH:i' }}" required/>
                             </div>
                             <div class="field">
                                 <label for="m-stock">Tickets available</label>
@@ -315,7 +364,8 @@
                         <div class="field-row">
                             <div class="field">
                                 <label for="m-price">Price ($)</label>
-                                <input id="m-price" name="price" type="number" min="0" step="0.01" value="{{ w.price }}" placeholder="0 for free"/>
+                                <input id="m-price" name="price" type="number" min="0" step="0.01" value="{{ w.price }}"
+                                       placeholder="0 for free"/>
                             </div>
                             <div class="field">
                                 <label for="m-link">Join link</label>
